@@ -141,7 +141,7 @@
       #mapView { position: relative; height: calc(100vh - 56px - 60px); height: calc(100dvh - 56px - 60px); min-height: 480px; }
       .mapbox { position: absolute; inset: 0; background: var(--surface-2); }
       #map { height: 100%; width: 100%; }
-      #mapFallback { display: none; height: 100%; overflow-y: auto; background: var(--card); }
+      #mapFallback { display: none; height: 100%; overflow-y: auto; background: var(--card); padding-bottom: 108px; }
       /* top-right icon buttons over the map */
       .map-actions { position: absolute; top: 12px; right: 12px; z-index: 500; display: flex; gap: 6px; }
       .map-action-btn {
@@ -157,6 +157,49 @@
       .basemap-btn svg { width: 17px; height: 17px; flex: none; }
       /* the open MORE dropdown drops over the map's top-right icon row — hide the row while it is open */
       body.menu-open .map-actions { display: none; }
+      /* keep the tile map's own bottom-corner controls clear of the play strip */
+      #map .maplibregl-ctrl-bottom-right, #map .maplibregl-ctrl-bottom-left { bottom: 104px; }
+
+      /* ---------- bottom play strip — always on the map, phone-first ----------
+         One slim bar above the tab bar: Back · Play · Next · the year
+         slider · the year. Above the controls, a one-line caption names
+         the event the timeline is currently on; tapping that line (or a
+         marker) is the only way the record card opens — playing and
+         stepping never open it, so the map stays visible throughout. */
+      .playbar {
+        position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 550;
+        background: var(--sheet);
+        -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+        border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: 0 4px 18px rgba(20,40,60,.18);
+        padding: 6px 10px 9px;
+      }
+      .nowchip {
+        display: flex; align-items: center; gap: 7px; width: 100%;
+        background: none; border: 0; border-radius: 6px;
+        padding: 3px 2px 7px; margin: 0; min-height: 0;
+        font: inherit; font-size: .86rem; color: var(--ink-soft);
+        text-align: left; cursor: pointer;
+      }
+      .nowchip:disabled { cursor: default; }
+      .nowchip .now-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; border: 1.5px solid rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
+      .nowchip .now-txt { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .nowchip .now-txt b { color: var(--ink); }
+      .nowchip .now-open { flex: 0 0 auto; color: var(--accent-ink); font-weight: 700; font-size: .78rem; }
+      .playbar-row { display: flex; align-items: center; gap: 8px; }
+      .pb-btn {
+        flex: 0 0 auto; width: 42px; height: 44px; min-height: 44px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: var(--card); color: var(--ink);
+        font-size: 1.15rem; line-height: 1; cursor: pointer; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .pb-btn:hover { color: var(--accent-ink); border-color: var(--accent); }
+      .pb-play { width: 50px; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 1rem; }
+      .pb-play:hover { color: #fff; }
+      .pb-slider { flex: 1 1 auto; min-width: 60px; }
+      .pb-slider input { width: 100%; accent-color: var(--accent); height: 2.25rem; cursor: pointer; margin: 0; }
+      .pb-year { flex: 0 0 auto; font-weight: 800; font-size: 1.02rem; letter-spacing: -.01em; min-width: 78px; text-align: right; }
 
       /* ---------- flyouts — bottom sheets on phones, left drawers on desktop ---------- */
       .flyout {
@@ -513,9 +556,9 @@
         .header-counts { display: none; }
         .hero-band h2 { font-size: 30px; }
         .hero-inner { padding: 30px 20px 26px; }
-        /* on phones the detail and glossary cards become bottom sheets above the tab bar */
-        .detail-panel { width: calc(100vw - 24px); top: auto; bottom: 12px; max-height: 58%; }
-        .glossary-panel { width: calc(100vw - 24px); top: auto; bottom: 12px; max-height: 58%; }
+        /* on phones the detail and glossary cards become bottom sheets above the tab bar — and above the play strip, so the strip stays usable */
+        .detail-panel { width: calc(100vw - 24px); top: auto; bottom: 104px; max-height: 52%; }
+        .glossary-panel { width: calc(100vw - 24px); top: auto; bottom: 104px; max-height: 52%; }
         .sources-list { columns: 1; }
         .yearbox { min-width: 104px; }
         .yearbox .y { font-size: 1.35rem; }
@@ -550,8 +593,11 @@
           border-radius: 14px; border-bottom: 1px solid var(--line);
         }
         .flyout-grip { display: none; }
-        /* the detail panel docks left, in the drawer area, like the river map's */
-        .detail-panel { left: 84px; right: auto; top: 12px; max-height: calc(100% - 24px); }
+        /* the detail panel docks on the RIGHT on desktop (its base
+           position, under the icon buttons) — the drawers own the left,
+           and the record stays clear of them; the play strip runs along
+           the bottom, clear of the sidebar */
+        .playbar { left: 84px; right: 12px; bottom: 12px; }
         .page-wrap { padding-bottom: 40px; }
       }
     </style>
@@ -629,7 +675,7 @@
               </div>
               <label class="speedctl" for="speedSelect">Speed
                 <select id="speedSelect">
-                  <option value="3400">0.5× — slow, time to read</option>
+                  <option value="3400">0.5× — slow</option>
                   <option value="1700" selected>1×</option>
                   <option value="850">2×</option>
                   <option value="425">4× — fast</option>
@@ -649,6 +695,12 @@
                 <option value="ND">No documented toll</option>
               </select>
             </div>
+            <div class="relfilter">
+              <label for="attackerSelect">Attacker:</label>
+              <select id="attackerSelect">
+                <option value="">All attackers</option>
+              </select>
+            </div>
             <div class="searchrow">
               <label for="evSearch">Find an event</label>
               <input id="evSearch" type="search" placeholder="Place, attacker or keyword — e.g. Delhi, Somnath, Mongol" autocomplete="off" />
@@ -662,7 +714,7 @@
               <div class="jumpchips" id="jumpChips" role="group" aria-label="Jump to a notable event"></div>
             </div>
           </div>
-          <p class="sheet-help">Using the map: the view follows the year slider and play button to the newest event, and tapping any marker opens its full record. Drag to pan · scroll or pinch to zoom · tap a marker for its record. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble once to see which events are inside it, and tap it again to zoom in and split it. To reach a famous event fast, use “Go to year” or the notable-event buttons above — 26/11 Mumbai 2008 is one tap away.</p>
+          <p class="sheet-help">Using the map: the slider, play and Back / Next buttons live on the strip at the bottom of the map, always in reach. As the years move, the map flies to each event and lights up its marker — no card opens. To read an event's full record, tap its marker, or tap the event line on the bottom strip. Drag to pan · scroll or pinch to zoom. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble once to see which events are inside it, and tap it again to zoom in and split it. To reach a famous event fast, use “Go to year” or the notable-event buttons above — 26/11 Mumbai 2008 is one tap away. The Attacker filter above narrows the map, the list and stepping to one attacker's events.</p>
           <div id="listCard">
             <h3 id="listTitle">Events so far</h3>
             <p class="sub" id="listSub"></p>
@@ -738,9 +790,22 @@
           <button id="detailClose" class="panel-close" type="button" aria-label="Close panel">×</button>
           <div id="detailCard">
             <h3>Pick an event</h3>
-            <p class="what">Tap any marker on the map, or any row in the list and table, to open its record card: what happened, the deaths and money figures with their reliability, the wider context — including roughly how many people lived in India at the time — and the source documents, in tabs. Playing the timeline or moving the slider takes the map and this card to the newest event.</p>
+            <p class="what">Tap any marker on the map, or any row in the list and table, to open its record card: what happened, the deaths and money figures with their reliability, the wider context — including roughly how many people lived in India at the time — and the source documents, in tabs. Playing the timeline or moving the slider moves the map to the newest event and lights up its marker — this card opens only when you tap a marker, a row, or the event line on the bottom strip.</p>
           </div>
         </aside>
+
+        <div class="playbar" role="region" aria-label="Timeline playback — back, play, next and the year slider">
+          <button id="nowChip" class="nowchip" type="button" disabled>
+            <span class="now-txt">Press play or step with Next — each event lights up on the map as its year arrives; tap a marker to open its record.</span>
+          </button>
+          <div class="playbar-row">
+            <button id="stripPrevBtn" class="pb-btn" type="button" aria-label="Back — previous event">‹</button>
+            <button id="stripPlayBtn" class="pb-btn pb-play" type="button" aria-label="Play the timeline from the earliest event" aria-pressed="false">▶</button>
+            <button id="stripNextBtn" class="pb-btn" type="button" aria-label="Next event">›</button>
+            <div class="pb-slider"><input id="stripSlider" type="range" min="-535" max="2025" step="1" value="-535" aria-label="Year — events up to this year are shown" /></div>
+            <div class="pb-year" id="stripYear">535 BCE</div>
+          </div>
+        </div>
       </section>
 
       <!-- ============ EVENT LIST VIEW ============ -->
@@ -913,6 +978,26 @@
          where one is available, otherwise the kind-of-event glyph. */
       function symbolSVG(ev, px) {
         return ev._fl ? flagSVG(ev._fl, px) : glyphSVG(ev._t, px);
+      }
+      /* The attacker a record belongs to, for the Attacker filter:
+         the "Who" field with the opponent dropped ("X vs Y" → X),
+         parenthetical asides and trailing descriptors removed, and a
+         few spelling variants of the same attacker merged (Alexander,
+         Timur, Nadir Shah, Alauddin, the East India Company). Mob and
+         communal-violence entries keep their full wording — trimming
+         them at the first comma would misname them. */
+      function attackerKey(a) {
+        var s = String(a || "").split(" vs ")[0].split(";")[0];
+        s = s.replace(/\s*\([^)]*\)/g, "");
+        s = s.replace(/\s+—\s+.*$/, "");
+        if (!/mobs|communities|violence/i.test(s)) s = s.split(",")[0];
+        s = s.replace(/\s+/g, " ").trim();
+        if (/^Alexander/.test(s)) return "Alexander the Great";
+        if (/^Timur/.test(s)) return "Timur";
+        if (/^Nadir Shah/.test(s)) return "Nadir Shah";
+        if (/^Alauddin/.test(s)) return "Alauddin Khalji";
+        if (/East India Company$/.test(s)) return "East India Company";
+        return s || "Not named";
       }
       /* Classify each event by its main character, from its own record
          text and era. Order matters: the specific kinds win first. */
@@ -1261,7 +1346,7 @@
       }
       function hostOf(u) { return u.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0]; }
 
-      EVENTS.forEach(function (ev, i) { ev._i = i; ev._t = classifyEvent(ev); ev._fl = attackerFlag(ev); });
+      EVENTS.forEach(function (ev, i) { ev._i = i; ev._t = classifyEvent(ev); ev._fl = attackerFlag(ev); ev._ak = attackerKey(ev.a); });
       /* Chronological neighbours, for the detail card's Context tab. */
       var CHRONO = EVENTS.slice().sort(function (a, b) { return (a.y - b.y) || (a._i - b._i); });
       CHRONO.forEach(function (ev, i) { ev._chrono = i; });
@@ -1310,7 +1395,15 @@
       var catOn = {};
       CATS.forEach(function (c, i) { catOn[i] = true; });
       var relSel = "ALL";
+      var attackerSel = "";
       var selected = null;
+      /* The event the timeline is currently ON — its marker is lit and
+         the bottom strip's caption line names it. Tracking it is
+         separate from opening its record card: playing, stepping and
+         slider drags move currentEv without ever opening the card;
+         the card opens only on a deliberate tap (marker, row, table,
+         the caption line, a jump button). */
+      var currentEv = null;
       var playing = false, playTimer = null;
       /* True only while applyState() itself is selecting the newest
          event as the timeline moves — those follow-selections must not
@@ -1328,7 +1421,7 @@
       var evQuery = "";
 
       function passes(ev) {
-        return catOn[ev.c] && (relSel === "ALL" || ev.r === relSel);
+        return catOn[ev.c] && (relSel === "ALL" || ev.r === relSel) && (!attackerSel || ev._ak === attackerSel);
       }
       function visible(ev) { return passes(ev) && ev.y <= curYear; }
 
@@ -1350,6 +1443,37 @@
       document.getElementById("relSelect").addEventListener("change", function () {
         relSel = this.value;
         applyState();
+      });
+
+      /* Attacker filter — one option per attacker named in the
+         records, with their event count, busiest first. Picking one
+         narrows the map, the events list and stepping to that
+         attacker's events, and runs the timeline forward to their
+         latest event so something is always on screen. */
+      var attackerSelect = document.getElementById("attackerSelect");
+      (function buildAttackerOptions() {
+        if (!attackerSelect) return;
+        var counts = {};
+        EVENTS.forEach(function (ev) { counts[ev._ak] = (counts[ev._ak] || 0) + 1; });
+        Object.keys(counts).sort(function (a, b) {
+          return (counts[b] - counts[a]) || (a < b ? -1 : 1);
+        }).forEach(function (name) {
+          var o = document.createElement("option");
+          o.value = name;
+          o.textContent = name + " (" + counts[name] + ")";
+          attackerSelect.appendChild(o);
+        });
+      })();
+      if (attackerSelect) attackerSelect.addEventListener("change", function () {
+        attackerSel = this.value;
+        if (attackerSel) {
+          var latest = null;
+          EVENTS.forEach(function (ev) { if (ev._ak === attackerSel && (latest === null || ev.y > latest)) latest = ev.y; });
+          if (latest !== null && latest > curYear) curYear = latest;
+          applyState(true);
+        } else {
+          applyState();
+        }
       });
 
       /* Markers (DOM elements handed to the map control). Size still
@@ -2004,6 +2128,43 @@
         if (!fallbackActive && mapHandle) { try { mapHandle.selectPlace(ev._pin); } catch (err) {} }
         if (fallbackActive) fbFocusOn(ev);
       }
+      /* Fly the maps to an event WITHOUT selecting it in the tile
+         map's own machinery — used as the timeline moves (play, step,
+         slider), where the marker lighting up is all that should
+         happen. Going through selectPlace there risks the map's
+         selection callback opening the record card, which is exactly
+         what timeline movement must never do. The reader's zoom is
+         left alone; only the centre moves. */
+      function flyMapsTo(ev) {
+        if (!ev || ev.la === null || !userInteracted) return;
+        if (fallbackActive) { fbFocusOn(ev); return; }
+        try {
+          var m = mapHandle && mapHandle.getMap ? mapHandle.getMap() : null;
+          if (m && m.easeTo) {
+            var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            m.easeTo({ center: [ev._mlo, ev._mla], duration: reduce ? 0 : 650 });
+          }
+        } catch (err) {}
+      }
+      /* The bottom strip's caption line: names the event the timeline
+         is on. It is a button — tapping it is one of the deliberate
+         taps that open the record card. */
+      function updateNowChip() {
+        var chip = document.getElementById("nowChip");
+        if (!chip) return;
+        if (currentEv) {
+          chip.disabled = false;
+          chip.innerHTML =
+            '<span class="now-dot" style="background:' + CATS[currentEv.c].color + '"></span>' +
+            '<span class="now-txt"><b>' + esc(currentEv.d) + "</b> · " + esc(evTitle(currentEv)) + "</span>" +
+            '<span class="now-open">Record ›</span>';
+          chip.setAttribute("aria-label", "Open the record for " + evTitle(currentEv) + ", " + currentEv.d);
+        } else {
+          chip.disabled = true;
+          chip.innerHTML = '<span class="now-txt">Press play or step with Next — each event lights up on the map as its year arrives; tap a marker to open its record.</span>';
+          chip.removeAttribute("aria-label");
+        }
+      }
 
       /* Selection */
       var listEl = document.getElementById("evList");
@@ -2019,26 +2180,44 @@
         if (r.top < c.top + 6) scroller.scrollTop -= (c.top + 6 - r.top);
         else if (r.bottom > c.bottom - 6) scroller.scrollTop += (r.bottom - (c.bottom - 6));
       }
+      /* Paint the current selection everywhere it shows: the tile
+         markers, the schematic dots, the events list and the table. */
+      function paintSelection() {
+        MARKERS.forEach(function (m, i) { m.classList.toggle("sel", !!selected && PINNED[i] === selected); });
+        fbRenderDots();
+        listEl.querySelectorAll(".evrow").forEach(function (row) {
+          row.classList.toggle("sel", !!selected && Number(row.getAttribute("data-i")) === selected._i);
+        });
+        document.querySelectorAll("#ledgerBody tr").forEach(function (row) {
+          row.classList.toggle("sel", !!selected && Number(row.getAttribute("data-i")) === selected._i);
+        });
+      }
+      /* Move the timeline's "current event" to ev: light its marker,
+         name it on the bottom strip — and nothing more. This is what
+         playing, stepping and slider drags do now; the record card is
+         NOT opened, so on a phone the map stays on screen while the
+         years roll. */
+      function markCurrent(ev) {
+        selected = ev;
+        currentEv = ev;
+        paintSelection();
+        updateNowChip();
+      }
       function selectEvent(ev, fromMap) {
         /* Clean start (see userInteracted): a selection that arrives
            before the reader's first gesture — e.g. one fired by the
            map library as it mounts — must not open a card on load. */
         if (ev && !userInteracted) return;
         selected = ev;
+        currentEv = ev;
+        updateNowChip();
         /* Digging in pauses the show: a deliberate tap on a marker,
            row or card while playing means the reader wants this
            event, not the next one. The timeline's own follow-selection
            (followSelect) must not pause it. */
         if (ev && playing && !followSelect) stopPlay();
         renderDetail(ev);
-        MARKERS.forEach(function (m, i) { m.classList.toggle("sel", !!ev && PINNED[i] === ev); });
-        fbRenderDots();
-        listEl.querySelectorAll(".evrow").forEach(function (row) {
-          row.classList.toggle("sel", !!ev && Number(row.getAttribute("data-i")) === ev._i);
-        });
-        document.querySelectorAll("#ledgerBody tr").forEach(function (row) {
-          row.classList.toggle("sel", !!ev && Number(row.getAttribute("data-i")) === ev._i);
-        });
+        paintSelection();
         if (ev && !fromMap) focusMapsOn(ev);
         if (ev && fromMap && !followSelect) {
           var row = listEl.querySelector('.evrow[data-i="' + ev._i + '"]');
@@ -2145,6 +2324,12 @@
       var yearReadout = document.getElementById("yearReadout");
       var eraReadout = document.getElementById("eraReadout");
       var playBtn = document.getElementById("playBtn");
+      /* The bottom strip's controls — a second slider, play button and
+         year readout, kept in sync with the Timeline sheet's by
+         applyState, so either set can drive the timeline. */
+      var stripSlider = document.getElementById("stripSlider");
+      var stripYear = document.getElementById("stripYear");
+      var stripPlayBtn = document.getElementById("stripPlayBtn");
       /* follow = the timeline moved (slider, play, year jump): the maps
          and the detail card travel to the newest event that has
          happened by the current year, so the reader's eye is taken to
@@ -2154,6 +2339,10 @@
       function applyState(follow) {
         yearReadout.textContent = fmtYear(curYear);
         eraReadout.textContent = eraName(curYear);
+        /* keep the bottom strip's slider and year in step */
+        slider.value = String(curYear);
+        if (stripSlider) stripSlider.value = String(curYear);
+        if (stripYear) stripYear.textContent = fmtYear(curYear);
         PINNED.forEach(function (ev, i) {
           MARKERS[i].style.display = visible(ev) ? "" : "none";
         });
@@ -2163,14 +2352,23 @@
             if (!visible(ev)) return;
             if (!focusEv || ev.y > focusEv.y || (ev.y === focusEv.y && ev._i > focusEv._i)) focusEv = ev;
           });
-          if (focusEv && focusEv !== selected) { followSelect = true; selectEvent(focusEv, true); followSelect = false; }
+          /* Follow = light the newest event's marker and name it on
+             the strip. The record card is deliberately NOT opened:
+             on a phone the card used to swallow the whole screen on
+             every step, so the map was never seen. */
+          if (focusEv && focusEv !== selected) markCurrent(focusEv);
         }
         fbRenderDots();
         renderList();
-        if (focusEv) focusMapsOn(focusEv);
+        if (focusEv) flyMapsTo(focusEv);
         if (selected && !visible(selected)) { /* keep the record open even if filtered out */ }
       }
       slider.addEventListener("input", function () {
+        stopPlay();
+        curYear = parseInt(this.value, 10);
+        applyState(true);
+      });
+      if (stripSlider) stripSlider.addEventListener("input", function () {
         stopPlay();
         curYear = parseInt(this.value, 10);
         applyState(true);
@@ -2261,25 +2459,26 @@
         EVENTS.forEach(function (ev) { if (!seen[ev.y]) { seen[ev.y] = true; YEAR_STEPS.push(ev.y); } });
         YEAR_STEPS.sort(function (a, b) { return a - b; });
       })();
-      /* Two play buttons — one in the Timeline sheet, one in the map's
-         top-right icon row — kept in sync by setPlayUI. Playback runs
-         on a setTimeout chain rather than a fixed interval so the
-         speed control can change the pace mid-play: 1× dwells about
-         1.7 s on each event year, long enough to read the record card
-         that opens for it, and the reader can pause (the play button
-         itself, or tapping any marker, row or card) and step through
-         events one at a time with the Prev / Next buttons. */
+      /* Three play buttons — the bottom strip's, one in the Timeline
+         sheet, one in the map's top-right icon row — kept in sync by
+         setPlayUI. Playback runs on a setTimeout chain rather than a
+         fixed interval so the speed control can change the pace
+         mid-play: 1× dwells about 1.7 s on each event year. Playing
+         never opens a record card: the map flies to each event and
+         its marker lights up, the strip's caption line names it, and
+         the reader taps the marker (or the caption line) when they
+         want the full record — which also pauses the show. */
       var playBtnMap = document.getElementById("playBtnMap");
       var playStateEl = document.getElementById("playState");
       var playDelay = 1700;
       function setPlayUI() {
-        [playBtn, playBtnMap].forEach(function (b) {
+        [playBtn, playBtnMap, stripPlayBtn].forEach(function (b) {
           if (!b) return;
           b.textContent = playing ? "❚❚" : "▶";
           b.setAttribute("aria-label", playing ? "Pause the timeline" : "Play the timeline from the earliest event");
-          if (b === playBtnMap) b.setAttribute("aria-pressed", String(playing));
+          if (b !== playBtn) b.setAttribute("aria-pressed", String(playing));
         });
-        if (playStateEl) playStateEl.textContent = playing ? "Playing — tap any marker, row or card to pause and dig in." : "";
+        if (playStateEl) playStateEl.textContent = playing ? "Playing — watch the map: each event lights up as its year arrives. Tap a marker to pause and open its record." : "";
       }
       function clearPlayTimer() { if (playTimer) { clearTimeout(playTimer); playTimer = null; } }
       function stopPlay() {
@@ -2311,14 +2510,23 @@
       }
       playBtn.addEventListener("click", togglePlay);
       if (playBtnMap) playBtnMap.addEventListener("click", togglePlay);
+      if (stripPlayBtn) stripPlayBtn.addEventListener("click", togglePlay);
+      /* The strip's caption line is the deliberate tap that opens the
+         current event's record. */
+      var nowChipBtn = document.getElementById("nowChip");
+      if (nowChipBtn) nowChipBtn.addEventListener("click", function () {
+        if (currentEv) selectEvent(currentEv, false);
+      });
       var speedSelect = document.getElementById("speedSelect");
       if (speedSelect) speedSelect.addEventListener("change", function () {
         playDelay = parseInt(this.value, 10) || 1700;
         if (playing) schedulePlay(); /* the new pace starts with the next event */
       });
       /* Step one event at a time through the events that pass the
-         filters — the manual way to walk the sequence and stop on any
-         card for as long as it takes to read. */
+         filters — the manual way to walk the sequence. Like playing,
+         stepping only lights the event's marker, flies the map to it
+         and names it on the bottom strip; the record card opens only
+         when the reader taps for it. */
       function stepEvent(dir) {
         stopPlay();
         var pool = CHRONO.filter(passes);
@@ -2336,12 +2544,17 @@
         var target = pool[idx];
         if (target.y > curYear) { curYear = target.y; slider.value = String(curYear); }
         applyState(false);
-        selectEvent(target, false);
+        markCurrent(target);
+        flyMapsTo(target);
       }
       var prevEvBtn = document.getElementById("prevEvBtn");
       var nextEvBtn = document.getElementById("nextEvBtn");
       if (prevEvBtn) prevEvBtn.addEventListener("click", function () { stepEvent(-1); });
       if (nextEvBtn) nextEvBtn.addEventListener("click", function () { stepEvent(1); });
+      var stripPrevBtn = document.getElementById("stripPrevBtn");
+      var stripNextBtn = document.getElementById("stripNextBtn");
+      if (stripPrevBtn) stripPrevBtn.addEventListener("click", function () { stepEvent(-1); });
+      if (stripNextBtn) stripNextBtn.addEventListener("click", function () { stepEvent(1); });
 
       /* ---------- Views, sheets and chrome — the river map's layout ----------
          A top-bar More menu and the bottom tab bar switch between the Map,
@@ -2435,8 +2648,10 @@
         glossaryBtn.setAttribute("aria-pressed", "false");
       });
 
-      /* Detail panel close */
-      document.getElementById("detailClose").addEventListener("click", function () { selectEvent(null, true); });
+      /* Detail panel close — closes the card only. The event stays
+         current (marker lit, named on the strip) so the reader lands
+         back on the clean map exactly where they were. */
+      document.getElementById("detailClose").addEventListener("click", function () { renderDetail(null); });
 
       /* Fit button: fit the whole map (shared with Show all). */
       document.getElementById("fitBtn").addEventListener("click", fitWholeMap);
