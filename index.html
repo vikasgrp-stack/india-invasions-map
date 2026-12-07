@@ -159,6 +159,11 @@
       body.menu-open .map-actions { display: none; }
       /* keep the tile map's own bottom-corner controls clear of the play strip */
       #map .maplibregl-ctrl-bottom-right, #map .maplibregl-ctrl-bottom-left { bottom: 104px; }
+      /* keep the tile map's own top-right zoom/compass controls clear of the
+         toolbar row above them (row: top 12px + 40px tall = ends at 52px;
+         the control group's own 10px top margin then leaves a clear gap,
+         so the glossary button can never cover the zoom-out button) */
+      #map .maplibregl-ctrl-top-right { top: 52px; }
 
       /* ---------- bottom play strip — always on the map, phone-first ----------
          One slim bar above the tab bar: Back · Play · Next · the year
