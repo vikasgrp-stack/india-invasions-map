@@ -268,16 +268,6 @@
 
       /* ---------- timeline controls (inside the Timeline flyout) ---------- */
       .slider-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-      #playBtn {
-        flex: 0 0 auto;
-        width: 52px; height: 44px;
-        border-radius: 10px;
-        border: 1px solid var(--accent);
-        background: var(--accent);
-        color: #fff;
-        font-size: 1.05rem;
-        cursor: pointer;
-      }
       .yearbox { flex: 0 0 auto; min-width: 128px; }
       .yearbox .y { font-weight: 800; font-size: 1.65rem; line-height: 1; letter-spacing: -.01em; }
       .yearbox .era { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
@@ -295,16 +285,18 @@
         cursor: pointer;
         min-height: 2.75rem;
       }
-      /* era filter: one slim rail, eras in the order they happened,
-         each stop showing how many events it holds */
+      /* era filter: compact chips in the order the eras happened,
+         wrapping onto as many short rows as the panel width needs —
+         every era stays visible at once, nothing hides off the side
+         of a single scrolling line */
       .fgroup { margin-top: 12px; }
       .flabel {
         display: block; font-size: .74rem; font-weight: 700;
         text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 5px;
       }
-      .erarail { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: thin; }
+      .erarail { display: flex; flex-wrap: wrap; gap: 6px; }
       .era {
-        flex: 0 0 auto;
+        flex: 0 1 auto;
         display: inline-flex; align-items: center; gap: 6px;
         border: 1px solid var(--line);
         background: var(--card);
@@ -327,10 +319,9 @@
         background: var(--card); color: var(--ink);
         padding: 4px 8px;
       }
-      /* playback row: step buttons, speed control, play state */
-      .playrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-      .stepgroup { display: inline-flex; gap: 6px; }
-      .stepbtn { min-height: 2.5rem; padding: 0 12px; }
+      /* play speed sits in the slider row — the transport buttons
+         themselves (play / pause, Back, Next) live only on the bottom
+         strip, so there is exactly one set to learn */
       .speedctl { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; font-weight: 600; color: var(--ink-soft); }
       .speedctl select {
         font: inherit; font-size: .88rem;
@@ -338,7 +329,16 @@
         background: var(--card); color: var(--ink);
         padding: 4px 8px; min-height: 2.25rem;
       }
-      .playstate { font-size: .82rem; color: var(--muted); flex: 1 1 170px; }
+      .transport-note { font-size: .8rem; color: var(--muted); line-height: 1.45; margin: 8px 0 0; }
+      /* one-line attacker total under the Attacker dropdown, mirroring
+         the on-map panel — the sheet covers that panel on desktop, so
+         the total has to be readable here too */
+      .atk-line {
+        margin: 7px 0 0; font-size: .85rem; color: var(--ink-soft);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .atk-line[hidden] { display: none; }
+      .atk-line b { color: var(--ink); }
       /* event search, above the events-so-far list */
       .searchrow { margin-top: 12px; }
       .searchrow label {
@@ -708,7 +708,6 @@
           </div>
           <div class="controls" aria-label="Timeline controls">
             <div class="slider-row">
-              <button id="playBtn" type="button" aria-label="Play the timeline from the earliest event">▶</button>
               <div class="yearbox">
                 <div class="y" id="yearReadout">535 BCE</div>
                 <div class="era" id="eraReadout">Ancient world</div>
@@ -718,13 +717,7 @@
                 <div class="slider-ends"><span>535 BCE</span><span>1000</span><span>1500</span><span>2025</span></div>
               </div>
               <button class="ghostbtn" id="allBtn" type="button">Show all → 2025</button>
-            </div>
-            <div class="playrow">
-              <div class="stepgroup" role="group" aria-label="Step through events one at a time">
-                <button class="ghostbtn stepbtn" id="prevEvBtn" type="button">‹ Prev event</button>
-                <button class="ghostbtn stepbtn" id="nextEvBtn" type="button">Next event ›</button>
-              </div>
-              <label class="speedctl" for="speedSelect">Speed
+              <label class="speedctl" for="speedSelect">Play speed
                 <select id="speedSelect">
                   <option value="3400">0.5× — slow</option>
                   <option value="1700" selected>1×</option>
@@ -732,8 +725,8 @@
                   <option value="425">4× — fast</option>
                 </select>
               </label>
-              <span class="playstate" id="playState" aria-live="polite"></span>
             </div>
+            <p class="transport-note">Play, pause and step through events from the strip at the bottom of the map — it stays in reach while this panel is open.</p>
             <div class="fgroup">
               <span class="flabel" id="eraLabel">Eras</span>
               <div class="erarail" id="catChips" role="group" aria-labelledby="eraLabel"></div>
@@ -744,6 +737,7 @@
                 <option value="">All attackers</option>
               </select>
             </div>
+            <p class="atk-line" id="atkSheetLine" hidden></p>
             <div class="relfilter">
               <label for="relSelect">Figure reliability:</label>
               <select id="relSelect">
@@ -1536,9 +1530,14 @@
          already runs the timeline to their latest event, so normally
          that is all of them). */
       var atkSummaryEl = document.getElementById("atkSummary");
+      var atkSheetLine = document.getElementById("atkSheetLine");
       function renderAttackerSummary() {
         if (!atkSummaryEl) return;
-        if (!attackerSel) { atkSummaryEl.hidden = true; return; }
+        if (!attackerSel) {
+          atkSummaryEl.hidden = true;
+          if (atkSheetLine) atkSheetLine.hidden = true;
+          return;
+        }
         var list = EVENTS.filter(function (ev) { return visible(ev); });
         var st = attackerStats(list);
         document.getElementById("atkName").textContent = attackerSel;
@@ -1556,7 +1555,7 @@
         } else if (st.total > 0) {
           totalEl.innerHTML = "≈" + st.total.toLocaleString("en-IN") + " dead" +
             "<small>total recorded deaths across all these assaults</small>";
-          var bits = ["Summed from the " + st.counted + (st.counted === 1 ? " event" : " events") + " that carry a number."];
+          var bits = ["Summed from the " + st.counted + (st.counted === 1 ? " event that carries a number." : " events that carry a number.")];
           if (st.withFig > st.counted) bits.push((st.withFig - st.counted) + " more describe a toll without giving a figure, so they add nothing to the sum.");
           if (st.noToll) bits.push(st.noToll + (st.noToll === 1 ? " event has" : " events have") + " no documented toll at all — the true total is higher than this.");
           noteEl.textContent = bits.join(" ");
@@ -1571,6 +1570,21 @@
           totalEl.innerHTML = "No toll documented<small>for any of these events</small>";
           noteEl.textContent = "No source checked for any of these events gives a death toll. The record is silent — not that nobody died.";
           mixEl.innerHTML = "";
+        }
+        /* The same headline as one compact line inside the Timeline
+           sheet, under the Attacker dropdown: on desktop the open
+           sheet covers this map panel, so the total must be readable
+           there too, at the moment the attacker is picked. */
+        if (atkSheetLine) {
+          if (!st.count) {
+            atkSheetLine.textContent = attackerSel + " — no events up to " + fmtYear(curYear) + " yet";
+          } else {
+            atkSheetLine.innerHTML = "<b>" + esc(attackerSel) + "</b> · " + st.count + (st.count === 1 ? " assault" : " assaults") +
+              (st.total > 0 ? " · ≈" + st.total.toLocaleString("en-IN") + " recorded deaths"
+                : st.withFig ? " · tolls described, no figures to add up"
+                : " · no toll documented");
+          }
+          atkSheetLine.hidden = false;
         }
         atkSummaryEl.hidden = false;
       }
@@ -2597,9 +2611,10 @@
         EVENTS.forEach(function (ev) { if (!seen[ev.y]) { seen[ev.y] = true; YEAR_STEPS.push(ev.y); } });
         YEAR_STEPS.sort(function (a, b) { return a - b; });
       })();
-      /* Three play buttons — the bottom strip's, one in the Timeline
-         sheet, one in the map's top-right icon row — kept in sync by
-         setPlayUI. Playback runs on a setTimeout chain rather than a
+      /* Two play buttons — the bottom strip's and one in the map's
+         top-right icon row — kept in sync by setPlayUI. (The Timeline
+         sheet no longer carries its own transport buttons: play,
+         pause and stepping live only on the strip.) Playback runs on a setTimeout chain rather than a
          fixed interval so the speed control can change the pace
          mid-play: 1× dwells about 1.7 s on each event year. Playing
          never opens a record card: the map flies to each event and
@@ -2646,7 +2661,7 @@
         setPlayUI();
         schedulePlay();
       }
-      playBtn.addEventListener("click", togglePlay);
+      if (playBtn) playBtn.addEventListener("click", togglePlay);
       if (playBtnMap) playBtnMap.addEventListener("click", togglePlay);
       if (stripPlayBtn) stripPlayBtn.addEventListener("click", togglePlay);
       /* The strip's caption line is the deliberate tap that opens the
