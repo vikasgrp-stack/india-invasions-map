@@ -596,6 +596,10 @@
           border-radius: 14px; border-bottom: 1px solid var(--line);
         }
         .flyout-grip { display: none; }
+        /* the schematic fallback is a scrolling document panel, not the
+           tile map — its heading, text, toolbar and drawing must start
+           clear of the 72px sidebar, like the play strip does */
+        #mapFallback { padding-left: 84px; }
         /* the detail panel docks on the RIGHT on desktop (its base
            position, under the icon buttons) — the drawers own the left,
            and the record stays clear of them; the play strip runs along
