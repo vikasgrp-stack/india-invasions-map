@@ -206,6 +206,36 @@
       .pb-slider input { width: 100%; accent-color: var(--accent); height: 2.25rem; cursor: pointer; margin: 0; }
       .pb-year { flex: 0 0 auto; font-weight: 800; font-size: 1.02rem; letter-spacing: -.01em; min-width: 78px; text-align: right; }
 
+      /* ---------- attacker summary — appears on the map when one
+         attacker is picked in the filter: their assaults so far and
+         the total recorded deaths across all of them, summed from
+         each event's own sourced figure, with the reliability mix
+         shown so the total is never mistaken for a counted fact ---------- */
+      .atk-summary {
+        position: absolute; top: 12px; left: 12px; z-index: 545;
+        width: 332px; max-width: calc(100vw - 24px);
+        background: var(--sheet);
+        -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+        border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: 0 4px 18px rgba(20,40,60,.18);
+        padding: 12px 14px 12px;
+      }
+      .atk-summary[hidden] { display: none; }
+      .atk-head { display: flex; align-items: flex-start; gap: 8px; }
+      .atk-name { font-size: 1.02rem; font-weight: 800; line-height: 1.2; }
+      .atk-sub { font-size: .8rem; color: var(--muted); margin-top: 1px; }
+      .atk-close {
+        flex: none; margin-left: auto; width: 28px; height: 28px; min-height: 28px; padding: 0;
+        border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+        font-size: 16px; line-height: 1; cursor: pointer; color: var(--ink-soft);
+      }
+      .atk-close:hover { color: var(--accent-ink); border-color: var(--accent); }
+      .atk-total { font-size: 1.45rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; margin-top: 9px; }
+      .atk-total small { display: block; font-size: .76rem; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+      .atk-note { font-size: .8rem; color: var(--ink-soft); line-height: 1.5; margin: 6px 0 0; }
+      .atk-mix { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 8px; font-size: .78rem; color: var(--ink-soft); }
+      .atk-mix .badge { margin-left: 0; }
+
       /* ---------- flyouts — bottom sheets on phones, left drawers on desktop ---------- */
       .flyout {
         position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 600;
@@ -618,6 +648,7 @@
            and the record stays clear of them; the play strip runs along
            the bottom, clear of the sidebar */
         .playbar { left: 84px; right: 12px; bottom: 12px; }
+        .atk-summary { left: 84px; }
         .page-wrap { padding-bottom: 40px; }
       }
     </style>
@@ -736,7 +767,7 @@
               <div class="jumpchips" id="jumpChips" role="group" aria-label="Jump to a notable event"></div>
             </div>
           </div>
-          <p class="sheet-help">Using the map: the slider, play and Back / Next buttons live on the strip at the bottom of the map, always in reach. As the years move, the map flies to each event and lights up its marker — no card opens. To read an event's full record, tap its marker, or tap the event line on the bottom strip. Drag to pan · scroll or pinch to zoom. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble once to see which events are inside it, and tap it again to zoom in and split it. To reach a famous event fast, use “Go to year” or the notable-event buttons above — 26/11 Mumbai 2008 is one tap away. The Attacker filter above narrows the map, the list and stepping to one attacker's events.</p>
+          <p class="sheet-help">Using the map: the slider, play and Back / Next buttons live on the strip at the bottom of the map, always in reach. As the years move, the map flies to each event and lights up its marker — no card opens. To read an event's full record, tap its marker, or tap the event line on the bottom strip. Drag to pan · scroll or pinch to zoom. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble once to see which events are inside it, and tap it again to zoom in and split it. To reach a famous event fast, use “Go to year” or the notable-event buttons above — 26/11 Mumbai 2008 is one tap away. The Attacker filter above narrows the map, the list and stepping to one attacker's events — and a panel on the map then totals the recorded deaths across all of that attacker's assaults, with the figures' reliability shown, so a repeat attacker's full toll can be read at a glance.</p>
           <div id="listCard">
             <h3 id="listTitle">Events so far</h3>
             <p class="sub" id="listSub"></p>
@@ -828,6 +859,19 @@
             <div class="pb-year" id="stripYear">535 BCE</div>
           </div>
         </div>
+
+        <aside id="atkSummary" class="atk-summary" hidden aria-live="polite" aria-label="Selected attacker — total recorded casualties">
+          <div class="atk-head">
+            <div>
+              <div class="atk-name" id="atkName"></div>
+              <div class="atk-sub" id="atkSub"></div>
+            </div>
+            <button id="atkClear" class="atk-close" type="button" aria-label="Clear the attacker filter" title="Clear the attacker filter">×</button>
+          </div>
+          <div class="atk-total" id="atkTotal"></div>
+          <p class="atk-note" id="atkNote"></p>
+          <div class="atk-mix" id="atkMix"></div>
+        </aside>
       </section>
 
       <!-- ============ EVENT LIST VIEW ============ -->
@@ -1469,6 +1513,74 @@
         applyState();
       });
 
+      /* Casualty totals for one attacker, summed across a list of
+         their events. ev.n is the sourced approximate death figure
+         each record carries (the same number that sizes its map
+         marker); events whose sources describe a toll without a
+         number ("thousands massacred") have n = null and so add
+         nothing to the sum — the panel says so rather than letting
+         the total look complete. */
+      function attackerStats(list) {
+        var st = { count: list.length, total: 0, counted: 0, withFig: 0, noToll: 0, byRel: { DC: 0, SE: 0, CO: 0, ND: 0 }, first: null, last: null };
+        list.forEach(function (ev) {
+          st.byRel[ev.r] = (st.byRel[ev.r] || 0) + 1;
+          if (ev.n !== null) { st.total += ev.n; st.counted++; }
+          if (hasToll(ev)) st.withFig++; else st.noToll++;
+          if (st.first === null || ev.y < st.first) st.first = ev.y;
+          if (st.last === null || ev.y > st.last) st.last = ev.y;
+        });
+        return st;
+      }
+      /* The on-map attacker panel: shown while an attacker filter is
+         active, over the events currently in view (the attacker pick
+         already runs the timeline to their latest event, so normally
+         that is all of them). */
+      var atkSummaryEl = document.getElementById("atkSummary");
+      function renderAttackerSummary() {
+        if (!atkSummaryEl) return;
+        if (!attackerSel) { atkSummaryEl.hidden = true; return; }
+        var list = EVENTS.filter(function (ev) { return visible(ev); });
+        var st = attackerStats(list);
+        document.getElementById("atkName").textContent = attackerSel;
+        document.getElementById("atkSub").textContent = st.count
+          ? st.count + (st.count === 1 ? " event" : " events") + " · " +
+            (st.first === st.last ? fmtYear(st.first) : fmtYear(st.first) + " – " + fmtYear(st.last))
+          : "No events up to " + fmtYear(curYear);
+        var totalEl = document.getElementById("atkTotal");
+        var noteEl = document.getElementById("atkNote");
+        var mixEl = document.getElementById("atkMix");
+        if (!st.count) {
+          totalEl.innerHTML = "";
+          noteEl.textContent = "Move the year slider forward to bring this attacker's events — and their recorded toll — into view.";
+          mixEl.innerHTML = "";
+        } else if (st.total > 0) {
+          totalEl.innerHTML = "≈" + st.total.toLocaleString("en-IN") + " dead" +
+            "<small>total recorded deaths across all these assaults</small>";
+          var bits = ["Summed from the " + st.counted + (st.counted === 1 ? " event" : " events") + " that carry a number."];
+          if (st.withFig > st.counted) bits.push((st.withFig - st.counted) + " more describe a toll without giving a figure, so they add nothing to the sum.");
+          if (st.noToll) bits.push(st.noToll + (st.noToll === 1 ? " event has" : " events have") + " no documented toll at all — the true total is higher than this.");
+          noteEl.textContent = bits.join(" ");
+          mixEl.innerHTML = ["DC", "SE", "CO", "ND"].filter(function (k) { return st.byRel[k]; }).map(function (k) {
+            return '<span><span class="badge ' + k + '">' + RELNAME[k] + "</span> " + st.byRel[k] + "</span>";
+          }).join("");
+        } else if (st.withFig) {
+          totalEl.innerHTML = "No countable total<small>the sources describe the tolls without numbers</small>";
+          noteEl.textContent = "The records for these events speak of slaughter, captures or “thousands” dead, but give no figure that can honestly be added up — so no total is shown rather than an invented one.";
+          mixEl.innerHTML = "";
+        } else {
+          totalEl.innerHTML = "No toll documented<small>for any of these events</small>";
+          noteEl.textContent = "No source checked for any of these events gives a death toll. The record is silent — not that nobody died.";
+          mixEl.innerHTML = "";
+        }
+        atkSummaryEl.hidden = false;
+      }
+      var atkClearBtn = document.getElementById("atkClear");
+      if (atkClearBtn) atkClearBtn.addEventListener("click", function () {
+        attackerSel = "";
+        if (attackerSelect) attackerSelect.value = "";
+        applyState();
+      });
+
       /* Attacker filter — one option per attacker named in the
          records, with their event count, busiest first. Picking one
          narrows the map, the events list and stepping to that
@@ -1484,7 +1596,9 @@
         }).forEach(function (name) {
           var o = document.createElement("option");
           o.value = name;
-          o.textContent = name + " (" + counts[name] + ")";
+          var st = attackerStats(EVENTS.filter(function (ev) { return ev._ak === name; }));
+          o.textContent = name + " (" + counts[name] + ")" +
+            (st.total > 0 ? " · ≈" + st.total.toLocaleString("en-IN") + " recorded dead" : "");
           attackerSelect.appendChild(o);
         });
       })();
@@ -2383,6 +2497,7 @@
         }
         fbRenderDots();
         renderList();
+        renderAttackerSummary();
         if (focusEv) flyMapsTo(focusEv);
         if (selected && !visible(selected)) { /* keep the record open even if filtered out */ }
       }
