@@ -414,31 +414,74 @@
       .evicon.none { background: transparent !important; border: 1.5px dashed var(--muted); box-shadow: none; color: var(--muted); }
       .evicon svg { display: block; }
 
-      /* ---------- detail panel — docks right under the icon buttons, bottom sheet on phones ---------- */
+      /* ---------- detail card — river-project layout ----------
+         One solid card docked on the LEFT (past the 72px sidebar on
+         desktop), full height with its own scroll, map visible beside
+         it. On phones it becomes a bottom sheet above the play strip.
+         Inside, a single scroll in the river card's order: header
+         band, title, alert (only when the record calls for one),
+         verdict band, status chips, a 2x2 stat grid, then headed
+         sections — no tabs, the key figures are never hidden. */
       .detail-panel {
-        position: absolute; top: 64px; right: 12px; z-index: 500; width: 460px; max-width: calc(100vw - 24px);
-        max-height: calc(100% - 76px); overflow-y: auto; background: var(--card);
-        border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 18px rgba(20,40,60,.18);
-        padding: 16px 18px 20px;
+        position: absolute; top: 12px; left: 12px; right: auto; z-index: 600; width: 480px; max-width: calc(100vw - 24px);
+        max-height: calc(100% - 24px); overflow-y: auto; background: var(--card);
+        border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 28px rgba(20,40,60,.22);
+        padding: 18px 20px 22px;
       }
       .detail-panel[hidden] { display: none; }
+      /* while the card is open the attacker summary moves to the
+         right side, under the toolbar, so it never sits under the card */
+      body.detail-open .atk-summary { left: auto; right: 12px; top: 64px; }
       .panel-close {
         position: sticky; top: 0; float: right; margin: -6px -6px 0 0; z-index: 2;
         width: 30px; height: 30px; min-height: 30px; border-radius: 50%; border: 1px solid var(--line);
         background: var(--card); font-size: 18px; line-height: 1; cursor: pointer; color: var(--ink-soft); padding: 0;
       }
       .panel-close:hover { color: var(--accent-ink); border-color: var(--accent); }
-      #detailCard h3 { font-size: 1.28rem; font-weight: 700; margin: 0 0 8px; line-height: 1.15; }
-      #detailCard .when { color: var(--accent-ink); font-weight: 700; font-size: .86rem; letter-spacing: .02em; }
-      #detailCard .where { color: var(--ink-soft); font-size: .92rem; margin-bottom: 8px; }
-      #detailCard .dsub { font-size: 1rem; font-weight: 600; color: var(--ink); margin: -3px 0 3px; line-height: 1.25; }
-      #detailCard .actor { font-size: .92rem; margin: 0 0 8px; }
+      /* header band — light box, era-coloured left border, category
+         pill and a one-line plain description of the kind of event */
+      .card-headband {
+        background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+        border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;
+      }
+      .card-headband .card-desc { font-size: .92rem; color: var(--ink-soft); line-height: 1.5; margin: 8px 0 0; }
+      #detailCard h3 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.01em; margin: 0 0 4px; line-height: 1.18; }
+      #detailCard .when { color: var(--accent-ink); font-weight: 700; font-size: .88rem; letter-spacing: .02em; margin-bottom: 2px; }
+      #detailCard .where { color: var(--muted); font-size: .92rem; margin-bottom: 4px; }
+      #detailCard .dsub { font-size: 1rem; font-weight: 600; color: var(--ink); margin: -2px 0 3px; line-height: 1.25; }
+      #detailCard .actor { font-size: .95rem; margin: 0 0 8px; }
       #detailCard .actor b { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .07em; display: block; }
-      #detailCard .what { margin: 0 0 12px; }
-      .figures { border-top: 1px solid var(--line); }
-      .fig { display: grid; grid-template-columns: 108px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
-      .fig:last-child { border-bottom: 0; }
-      .fig .k { color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding-top: 2px; }
+      #detailCard .what { margin: 0 0 10px; font-size: .95rem; line-height: 1.6; }
+      /* alert band — dashed amber box, only for a chronicle-only or
+         undocumented figure */
+      .card-alert {
+        border: 1px dashed #c08a2d; background: #fdf6e0; color: #7a5510;
+        border-radius: 8px; padding: 10px 12px; font-size: .88rem; line-height: 1.55; margin: 12px 0 0;
+      }
+      @media (prefers-color-scheme: dark) {
+        .card-alert { background: #3a2f14; color: #e8c87a; border-color: #a87f2e; }
+      }
+      /* verdict band — tinted box with a left accent border carrying
+         the headline toll sentence */
+      .card-verdict {
+        background: var(--accent-soft); border-left: 4px solid var(--accent);
+        border-radius: 8px; padding: 11px 13px; font-size: .98rem; font-weight: 600; line-height: 1.5; margin: 12px 0 0;
+      }
+      /* status chips row */
+      .chiprow { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+      .statuschip {
+        display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 999px;
+        padding: 4px 11px; background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line);
+      }
+      .statuschip.pin { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+      .statuschip.DC { color: var(--dc); } .statuschip.CO { color: var(--co); }
+      .statuschip.SE { color: var(--se); } .statuschip.ND { color: var(--nd); }
+      /* 2x2 stat grid — small-caps label, big bold value */
+      .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 0; }
+      .stat-cell { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 11px; background: var(--card); min-width: 0; }
+      .stat-cell .k { display: block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+      .stat-cell .v { display: block; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; margin-top: 3px; overflow-wrap: break-word; }
+      .stat-cell .v.long { font-size: .92rem; font-weight: 600; letter-spacing: 0; line-height: 1.45; }
       .badge {
         display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .03em;
         border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: 1px;
@@ -446,27 +489,25 @@
       }
       .badge.DC { color: var(--dc); } .badge.CO { color: var(--co); }
       .badge.SE { color: var(--se); } .badge.ND { color: var(--nd); }
-      .catpill { display: inline-block; font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 3px 10px; color: #fff; margin-bottom: 8px; }
+      .catpill { display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-radius: 999px; padding: 5px 12px; color: #fff; }
       .typepill {
-        display: inline-block; font-size: .74rem; font-weight: 700; border-radius: 999px;
-        padding: 3px 10px; color: var(--ink); background: var(--surface-2);
-        border: 1px solid var(--line); margin-bottom: 8px; margin-left: 6px;
+        display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 999px;
+        padding: 5px 12px; color: var(--ink); background: var(--card);
+        border: 1px solid var(--line); margin-left: 6px;
       }
       .typepill svg { vertical-align: -2px; }
-      .unpinned-note { font-size: .82rem; color: var(--muted); margin-top: 8px; }
-      .dtabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 0; border-bottom: 2px solid var(--line); }
-      .dtab {
-        border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: .85rem; font-weight: 600;
-        padding: 7px 11px; cursor: pointer; border-radius: 8px 8px 0 0; min-height: 2.25rem;
-        border-bottom: 3px solid transparent; margin-bottom: -2px;
+      .unpinned-note {
+        font-size: .88rem; color: var(--ink-soft); line-height: 1.55; margin-top: 8px;
+        border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface-2);
       }
-      .dtab[aria-selected="true"] { color: var(--accent-ink); border-bottom-color: var(--accent); }
-      .dpanel { padding-top: 10px; }
-      .dpanel p { margin: 0 0 10px; }
-      .dpanel .ctxline { font-size: .92rem; color: var(--ink-soft); }
-      .dpanel .ctxline b { color: var(--ink); }
-      .relgloss { font-size: .85rem; color: var(--ink-soft); margin-top: 8px; }
-      .prevnext { display: flex; gap: 8px; margin-top: 12px; }
+      /* headed sections below the grid */
+      .card-sec { margin-top: 20px; }
+      .card-sec > h4 { font-size: 1.08rem; font-weight: 700; margin: 0 0 8px; line-height: 1.3; }
+      .card-sec p { margin: 0 0 10px; }
+      .card-sec .ctxline { font-size: .93rem; color: var(--ink-soft); line-height: 1.6; }
+      .card-sec .ctxline b { color: var(--ink); }
+      .relgloss { font-size: .85rem; color: var(--ink-soft); line-height: 1.55; margin: 10px 0 0; }
+      .prevnext { display: flex; gap: 8px; margin-top: 16px; }
       .prevnext button {
         flex: 1 1 0; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
         border-radius: 9px; padding: 7px 9px; font: inherit; font-size: .8rem; font-weight: 600;
@@ -568,6 +609,41 @@
       .evdot.rel-ND { opacity: .68; }
       .evdot.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
 
+      /* ---------- hover preview card — the Zillow pattern ----------
+         Hovering a marker with a mouse raises a compact preview of
+         its record next to the marker: the headline death toll with
+         its reliability badge, the place and attacker, the Hindu
+         deaths and money figures from the record card, and a line of
+         what happened — so the map can be skimmed the way Zillow
+         listings are skimmed from their pins, without opening every
+         card. It never takes the pointer: tapping the marker still
+         opens the full record, exactly as before. Its z-index sits
+         above the left-docked record card and drawers (600) so the
+         preview is never hidden behind them, and showMapTip also
+         keeps it clear of the left sidebar and any open left panel. */
+      .map-tip {
+        position: absolute; z-index: 700; width: 302px; max-width: calc(100vw - 24px);
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(20,40,60,.28);
+        padding: 11px 13px 10px; pointer-events: none;
+      }
+      .map-tip[hidden] { display: none; }
+      .mt-top { display: flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+      .mt-top .mt-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; border: 1.5px solid rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
+      .mt-top .badge { margin-left: auto; }
+      .mt-fig { font-size: 1.32rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; margin-top: 5px; }
+      .mt-fig.txt { font-size: 1rem; line-height: 1.3; }
+      .mt-fig.none { font-size: 1.05rem; color: var(--ink-soft); }
+      .mt-title { font-size: 1rem; font-weight: 700; line-height: 1.25; margin-top: 3px; }
+      .mt-place { font-size: .83rem; color: var(--ink-soft); }
+      .mt-who { font-size: .83rem; color: var(--ink-soft); margin-top: 5px; }
+      .mt-who b { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: .68rem; letter-spacing: .06em; margin-right: 4px; }
+      .mt-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 7px; }
+      .mt-stats .k { display: block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+      .mt-stats .v { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .83rem; line-height: 1.35; margin-top: 1px; }
+      .mt-what { font-size: .85rem; color: var(--ink-soft); line-height: 1.45; margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .mt-foot { font-size: .76rem; font-weight: 700; color: var(--accent-ink); margin-top: 8px; }
+
       /* ---------- data view sections ---------- */
       .data-section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; }
       .data-section h3 { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
@@ -602,8 +678,9 @@
         .header-counts { display: none; }
         .hero-band h2 { font-size: 30px; }
         .hero-inner { padding: 30px 20px 26px; }
-        /* on phones the detail and glossary cards become bottom sheets above the tab bar — and above the play strip, so the strip stays usable */
-        .detail-panel { width: calc(100vw - 24px); top: auto; bottom: 104px; max-height: 52%; }
+        /* on phones the detail card becomes a bottom sheet above the play strip, so the strip stays usable; the glossary card does the same */
+        .detail-panel { left: 8px; right: 8px; width: auto; max-width: none; top: auto; bottom: 112px; max-height: 54%; border-radius: 14px; }
+        body.detail-open .atk-summary { left: 12px; right: auto; top: 12px; }
         .glossary-panel { width: calc(100vw - 24px); top: auto; bottom: 104px; max-height: 52%; }
         .sources-list { columns: 1; }
         .yearbox { min-width: 104px; }
@@ -643,10 +720,16 @@
            tile map — its heading, text, toolbar and drawing must start
            clear of the 72px sidebar, like the play strip does */
         #mapFallback { padding-left: 84px; }
-        /* the detail panel docks on the RIGHT on desktop (its base
-           position, under the icon buttons) — the drawers own the left,
-           and the record stays clear of them; the play strip runs along
-           the bottom, clear of the sidebar */
+        /* the detail card docks on the LEFT on desktop, river-style:
+           past the 72px sidebar, running from the top of the map down
+           to just above the play strip, with its own scroll, the map
+           visible beside it on the right. Opening a record closes the
+           left flyout sheets first (see selectEvent), so the card
+           never stacks with a drawer. The play strip keeps the full
+           width along the bottom, clear of the sidebar; the toolbar
+           and the tile map's own controls stay on the right, clear of
+           the card */
+        .detail-panel { left: 96px; top: 12px; max-height: calc(100% - 124px); }
         .playbar { left: 84px; right: 12px; bottom: 12px; }
         .atk-summary { left: 84px; }
         .page-wrap { padding-bottom: 40px; }
@@ -690,6 +773,7 @@
             </div>
             <p class="fb-note">Outline is schematic, not a survey boundary. Positions use the same approximate city-level coordinates as the tile map; places sharing one city point are fanned out slightly so each stays tappable. Zoomed out, markers that would overlap are grouped into numbered bubbles instead — tap or hover a bubble to see the events inside it (tap a name to open its record), tap the bubble again to zoom in, and zooming in separates the bubble into individual events.</p>
           </div>
+          <div id="mapTip" class="map-tip" hidden aria-hidden="true"></div>
         </div>
 
         <div class="map-actions" role="group" aria-label="Map actions">
@@ -761,7 +845,7 @@
               <div class="jumpchips" id="jumpChips" role="group" aria-label="Jump to a notable event"></div>
             </div>
           </div>
-          <p class="sheet-help">Using the map: the slider, play and Back / Next buttons live on the strip at the bottom of the map, always in reach. As the years move, the map flies to each event and lights up its marker — no card opens. To read an event's full record, tap its marker, or tap the event line on the bottom strip. Drag to pan · scroll or pinch to zoom. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble once to see which events are inside it, and tap it again to zoom in and split it. To reach a famous event fast, use “Go to year” or the notable-event buttons above — 26/11 Mumbai 2008 is one tap away. The Attacker filter above narrows the map, the list and stepping to one attacker's events — and a panel on the map then totals the recorded deaths across all of that attacker's assaults, with the figures' reliability shown, so a repeat attacker's full toll can be read at a glance.</p>
+          <p class="sheet-help">Using the map: the slider, play and Back / Next buttons live on the strip at the bottom of the map, always in reach. As the years move, the map flies to each event and lights up its marker — no card opens. To read an event's full record, tap its marker, or tap the event line on the bottom strip. With a mouse, hovering a marker first raises a quick preview of its record — the headline death toll with its reliability label, the Hindu deaths and money figures, and a line of what happened — so the map can be skimmed before opening a card. Drag to pan · scroll or pinch to zoom. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble once to see which events are inside it, and tap it again to zoom in and split it. To reach a famous event fast, use “Go to year” or the notable-event buttons above — 26/11 Mumbai 2008 is one tap away. The Attacker filter above narrows the map, the list and stepping to one attacker's events — and a panel on the map then totals the recorded deaths across all of that attacker's assaults, with the figures' reliability shown, so a repeat attacker's full toll can be read at a glance.</p>
           <div id="listCard">
             <h3 id="listTitle">Events so far</h3>
             <p class="sub" id="listSub"></p>
@@ -837,7 +921,7 @@
           <button id="detailClose" class="panel-close" type="button" aria-label="Close panel">×</button>
           <div id="detailCard">
             <h3>Pick an event</h3>
-            <p class="what">Tap any marker on the map, or any row in the list and table, to open its record card: what happened, the deaths and money figures with their reliability, the wider context — including roughly how many people lived in India at the time — and the source documents, in tabs. Playing the timeline or moving the slider moves the map to the newest event and lights up its marker — this card opens only when you tap a marker, a row, or the event line on the bottom strip.</p>
+            <p class="what">Tap any marker on the map, or any row in the list and table, to open its record card: the deaths and money figures up front in a grid, then what happened, the wider context — including roughly how many people lived in India at the time — and the source documents, all in one scroll. Playing the timeline or moving the slider moves the map to the newest event and lights up its marker — this card opens only when you tap a marker, a row, or the event line on the bottom strip.</p>
           </div>
         </aside>
 
@@ -1073,7 +1157,7 @@
         if (/battle|stormed|storming/.test(t)) return "battle";
         return "invasion";
       }
-      /* Short era context for the detail card's Context tab. */
+      /* Short era context for the detail card's Context section. */
       var CATCTX = [
         "Empires based outside India — Persia first, then Alexander and the kingdoms that followed him — reach the north-west through the mountain passes. Armies are small by later standards and almost no toll is ever counted.",
         "From Sindh in 711 the entries come in two waves: the Arab conquest of the Indus valley, then, from 1000, Mahmud of Ghazni's seventeen raids and the Ghurid conquests that end with Turkish rule in Delhi.",
@@ -1085,7 +1169,7 @@
         "Four full wars between India and Pakistan — 1947–48, 1965, 1971 and Kargil 1999 — with documented Indian military tolls of 1,104, 3,264, 3,843 and 527. Individual battle tolls are mostly not documented; the war totals are.",
         "From the 1980s the entries are cross-border terrorist attacks — Bombay 1993, Parliament 2001, 26/11 in Mumbai, Uri, Pulwama and Pahalgam among them — alongside the long Kashmir insurgency, whose aggregate toll the Home Ministry puts at 44,729 dead over 1989–2023."
       ];
-      /* Rough population of India for scale, Context tab only: Maddison
+      /* Rough population of India for scale, Context section only: Maddison
          Project estimates up to 1820, Census of India from 1901. These
          are orders of magnitude, not counts. */
       var POPBENCH = [
@@ -1407,7 +1491,7 @@
       function hostOf(u) { return u.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0]; }
 
       EVENTS.forEach(function (ev, i) { ev._i = i; ev._t = classifyEvent(ev); ev._fl = attackerFlag(ev); ev._ak = attackerKey(ev.a); });
-      /* Chronological neighbours, for the detail card's Context tab. */
+      /* Chronological neighbours, for the detail card's Context section. */
       var CHRONO = EVENTS.slice().sort(function (a, b) { return (a.y - b.y) || (a._i - b._i); });
       CHRONO.forEach(function (ev, i) { ev._chrono = i; });
 
@@ -1644,10 +1728,94 @@
         d.style.height = s + "px";
         d.style.background = CATS[ev.c].color;
         d.innerHTML = symbolSVG(ev, Math.round(s * 0.62));
-        d.title = TYPES[ev._t].name + " — " + evTitle(ev) + ", " + ev.d +
-          (ev._fl ? " (marker shows the attackers' flag: " + FLAG_NAMES[ev._fl] + ")" : "");
+        d.setAttribute("aria-label", TYPES[ev._t].name + " — " + evTitle(ev) + ", " + ev.d +
+          (ev._fl ? " (marker shows the attackers' flag: " + FLAG_NAMES[ev._fl] + ")" : ""));
+        /* Hovering with a mouse raises the preview card (see
+           showMapTip below); the old native title tooltip is gone so
+           the two never stack. Touch taps skip the preview — the tap
+           itself opens the full record, as before. */
+        d.addEventListener("pointerenter", function (e) {
+          if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+          var r = d.getBoundingClientRect();
+          showMapTip(ev, r.left + r.width / 2, r.top + r.height / 2);
+        });
+        d.addEventListener("pointerleave", function () { hideMapTip(); });
         return d;
       });
+
+      /* ---------- Hover preview card (both maps) ----------
+         One card, shared by the tile markers and the schematic
+         markers: a Zillow-style skim of the record — headline toll,
+         quick figures, one line of what happened — anchored to the
+         marker being hovered. Purely a hover affordance for mouse
+         and pen; it never opens on touch and never takes the
+         pointer, so a tap or click passes straight through to the
+         marker's own behaviour. */
+      var mapTipEl = document.getElementById("mapTip");
+      var mapBoxEl = mapTipEl ? mapTipEl.parentElement : null;
+      function clipTxt(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1).trim() + "…" : s; }
+      function tipHtml(ev) {
+        var cat = CATS[ev.c];
+        var fig, figCls = "";
+        if (ev.n !== null && ev.n > 0) fig = "≈" + ev.n.toLocaleString("en-IN") + " dead";
+        else if (ev.n === 0) fig = "0 dead";
+        else if (hasToll(ev)) { fig = clipTxt(tdDisp(ev.td), 90); figCls = " txt"; }
+        else { fig = "No toll documented"; figCls = " none"; }
+        return '<div class="mt-top"><span class="mt-dot" style="background:' + cat.color + '"></span>' +
+            esc(TYPES[ev._t].name) + " · " + esc(ev.d) + badge(ev.r) + "</div>" +
+          '<div class="mt-fig' + figCls + '">' + esc(fig) + "</div>" +
+          '<div class="mt-title">' + esc(evTitle(ev)) + "</div>" +
+          '<div class="mt-place">' + esc(ev.s) + "</div>" +
+          '<div class="mt-who"><b>Who</b>' + esc(ev.a) + "</div>" +
+          '<div class="mt-stats">' +
+            '<div><span class="k">Hindu deaths</span><span class="v">' + esc(hdDisp(ev.hd)) + "</span></div>" +
+            '<div><span class="k">Money / loss</span><span class="v">' + esc(elDisp(ev.el)) + "</span></div>" +
+          "</div>" +
+          '<p class="mt-what">' + esc(ev.e) + "</p>" +
+          '<div class="mt-foot">Tap the marker for the full record ›</div>';
+      }
+      function showMapTip(ev, clientX, clientY) {
+        if (!mapTipEl || !mapBoxEl || !ev) return;
+        mapTipEl.innerHTML = tipHtml(ev);
+        mapTipEl.hidden = false;
+        var box = mapBoxEl.getBoundingClientRect();
+        var w = mapTipEl.offsetWidth, h = mapTipEl.offsetHeight;
+        var x = clientX - box.left - w / 2;
+        var y = clientY - box.top - h - 16;
+        if (y < 8) y = clientY - box.top + 20; /* no room above the marker — sit below it */
+        /* Keep the preview clear of the left edge: on desktop the
+           72px icon sidebar overlays the map's left edge, and the
+           record card and the Timeline / Legend drawers dock on the
+           left too — a preview centred on a marker near that side
+           would otherwise slide in behind them and be hidden. */
+        var minX = 8;
+        if (window.innerWidth >= 761) {
+          minX = 84;
+          ["detailWrap", "timelineSheet", "legendSheet"].forEach(function (id) {
+            var panel = document.getElementById(id);
+            if (panel && !panel.hidden) {
+              var pr = panel.getBoundingClientRect();
+              if (pr.width) minX = Math.max(minX, pr.right - box.left + 8);
+            }
+          });
+          /* if the space right of the open panel is too narrow for
+             the preview, let it overlap the panel instead — it now
+             renders above it — rather than spill off the right edge */
+          if (box.width - minX - 8 < w) minX = 84;
+        }
+        x = Math.max(minX, Math.min(x, Math.max(minX, box.width - w - 8)));
+        y = Math.max(8, Math.min(y, Math.max(8, box.height - h - 8)));
+        mapTipEl.style.left = x + "px";
+        mapTipEl.style.top = y + "px";
+      }
+      function hideMapTip() { if (mapTipEl) mapTipEl.hidden = true; }
+      /* A press or a scroll anywhere over the map means the reader is
+         moving on — the preview must not linger over a moved map. */
+      var mapViewEl = document.getElementById("mapView");
+      if (mapViewEl) {
+        mapViewEl.addEventListener("pointerdown", hideMapTip);
+        mapViewEl.addEventListener("wheel", hideMapTip, { passive: true });
+      }
 
       /* ---------- Self-contained fallback (schematic) map ----------
          Drawn entirely from the dataset's own coordinates, so the dots
@@ -1845,7 +2013,19 @@
             g.appendChild(fbSvgEl("circle", { cx: v.q[0].toFixed(1), cy: v.q[1].toFixed(1), r: (r + 1.6).toFixed(1), "class": "fb-ring" }));
             var circ = fbSvgEl("circle", { cx: v.q[0].toFixed(1), cy: v.q[1].toFixed(1), r: r, fill: CATS[ev.c].color, "class": "fb-dot" });
             g.appendChild(circ);
-            var tt = fbSvgEl("title", {}); tt.textContent = label; g.appendChild(tt);
+            /* No native <title> tooltip here: hovering with a mouse
+               raises the same preview card as the tile map (the
+               aria-label above still names the marker for keyboards
+               and screen readers). ev is captured per marker — the
+               loop variable is shared across the whole render. */
+            (function (evv, node) {
+              node.addEventListener("pointerenter", function (e) {
+                if (e.pointerType === "mouse" || e.pointerType === "pen") showMapTip(evv, e.clientX, e.clientY);
+              });
+              node.addEventListener("pointerleave", function (e) {
+                if (e.pointerType === "mouse" || e.pointerType === "pen") hideMapTip();
+              });
+            })(ev, g);
             g.appendChild(fbSymbolNode(ev, v.q[0], v.q[1], (r * 2 * 0.62) / 24));
             fbDotsG.appendChild(g);
             FALLBACK_DOTS[v.i] = g;
@@ -2177,69 +2357,98 @@
         }, 250);
       })();
 
-      /* Detail card — one card per event, with tabs the way the river
-         map's plant cards carry their details: what happened, the
-         figures, the wider context, and the source documents. */
+      /* Detail card — one card per event, laid out the way the river
+         map's plant cards are: a single scroll with no tabs. Header
+         band (category pill + one-line description), title block, an
+         alert band only when the figure calls for one, a verdict band
+         with the headline toll, status chips, the key figures in a
+         2x2 stat grid, then headed sections — What happened, Context,
+         Sources — and Before / Next at the foot. Every field comes
+         from the event's own record; nothing is invented. */
       var detailEl = document.getElementById("detailCard");
       var detailDefault = detailEl.innerHTML;
       var detailEv = null;
-      var detailTab = "what";
-      var DETAIL_TABS = [
-        { id: "what", name: "What happened" },
-        { id: "figures", name: "Deaths & loss" },
-        { id: "context", name: "Context" },
-        { id: "sources", name: "Sources" }
-      ];
+      /* One plain line per kind of event, for the header band — the
+         river card's "Treats sewage before it reaches the river." */
+      var TYPE_DESC = {
+        invasion: "An armed invasion from the west — who came, what happened, and what it cost.",
+        battle: "A set-piece battle — who fought, what happened, and what it cost.",
+        sack: "A sack or raid — what was taken or destroyed, and what it cost.",
+        massacre: "A mass killing — who was killed, what the sources say, and how solid the figure is.",
+        war: "A war or campaign record — the documented toll and cost, with the sources behind them.",
+        terror: "A cross-border terror attack — the documented toll and the sources behind it."
+      };
       function badge(code) { return '<span class="badge ' + code + '">' + RELNAME[code] + "</span>"; }
+      /* The verdict band's one sentence: the headline toll, or the
+         honest absence of one. */
+      function verdictText(ev) {
+        if (!hasToll(ev)) return "No death toll is documented for this event — the sources checked give no count.";
+        var rel = RELNAME[ev.r].toLowerCase();
+        if (ev.n !== null && ev.n > 0) return "≈" + ev.n.toLocaleString("en-IN") + " recorded dead — a " + rel + " figure.";
+        if (ev.n === 0) return "No deaths recorded for this event.";
+        var t = tdDisp(ev.td);
+        if (t.length > 110) t = t.slice(0, 109).trim() + "…";
+        return t + " — a " + rel + " figure.";
+      }
+      /* The alert band appears only when the record calls for one:
+         a chronicle-only figure, or no documented figure at all. */
+      function alertText(ev) {
+        if (ev.r === "CO") return "Chronicle-only figure — the toll in this record survives only in a court chronicle or later history, with no independent count behind it. Chronicle numbers are often round and often inflated: read it as what the chronicler claimed, not as a counted toll.";
+        if (ev.r === "ND") return "Not documented — no death toll appears in any source checked for this event. That means the record is silent, not that nobody died.";
+        return "";
+      }
+      function statCell(label, value) {
+        var long = String(value).length > 22 ? " long" : "";
+        return '<div class="stat-cell"><span class="k">' + esc(label) + '</span><span class="v' + long + '">' + esc(value) + "</span></div>";
+      }
       function renderDetail(ev) {
         detailEv = ev;
-        detailTab = "what";
         var dw = document.getElementById("detailWrap");
         if (dw) dw.hidden = !ev;
+        document.body.classList.toggle("detail-open", !!ev);
         if (!ev) { detailEl.innerHTML = detailDefault; return; }
         var cat = CATS[ev.c];
+        var alert = alertText(ev);
+        var pb = popBench(ev.y);
+        var before = ev._chrono;
+        var after = EVENTS.length - ev._chrono - 1;
+        var sourcesHtml = (ev.src && ev.src.length)
+          ? '<ul class="srclist">' + ev.src.map(function (u) {
+              return '<li><span class="host">' + esc(hostOf(u)) + '</span><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\//, "")) + "</a></li>";
+            }).join("") + "</ul>" +
+            '<p class="relgloss">The figures in this record come from these documents. The full bibliography for the dataset is in “Principal sources” on the Data &amp; sources view.</p>'
+          : '<p class="relgloss">Sources: standard chronology; no toll appears in the sources checked for this dataset (see the principal sources on the Data &amp; sources view).</p>';
         detailEl.innerHTML =
-          '<span class="catpill" style="background:' + cat.color + '">' + esc(cat.name) + "</span>" +
-          '<span class="typepill">' + glyphSVG(ev._t, 13) + " " + esc(TYPES[ev._t].name) + "</span>" +
+          '<div class="card-headband" style="border-left-color:' + cat.color + '">' +
+            '<span class="catpill" style="background:' + cat.color + '">' + esc(cat.name) + "</span>" +
+            '<span class="typepill">' + glyphSVG(ev._t, 13) + " " + esc(TYPES[ev._t].name) + "</span>" +
+            '<p class="card-desc">' + esc(TYPE_DESC[ev._t] || TYPE_DESC.invasion) + "</p>" +
+          "</div>" +
           '<div class="when">' + esc(ev.d) + "</div>" +
           "<h3>" + esc(evTitle(ev)) + "</h3>" +
           (ev.t ? '<div class="dsub">' + esc(ev.p) + "</div>" : "") +
           '<div class="where">' + esc(ev.s) + (ev.la === null ? "" : " · approx. " + ev.la.toFixed(2) + ", " + ev.lo.toFixed(2)) + "</div>" +
-          '<div class="dtabs" role="tablist" aria-label="Event record sections">' +
-          DETAIL_TABS.map(function (t) {
-            return '<button type="button" class="dtab" role="tab" data-tab="' + t.id + '" aria-selected="' + (t.id === detailTab) + '">' + t.name + "</button>";
-          }).join("") +
+          (alert ? '<div class="card-alert">' + esc(alert) + "</div>" : "") +
+          '<div class="card-verdict">' + esc(verdictText(ev)) + "</div>" +
+          '<div class="chiprow">' +
+            '<span class="statuschip ' + ev.r + '">' + esc(RELNAME[ev.r]) + "</span>" +
+            (ev.la === null
+              ? '<span class="statuschip">Not pinned — no single place</span>'
+              : '<span class="statuschip pin">Pinned on the map</span>') +
           "</div>" +
-          '<div class="dpanel" id="detailPanel" role="tabpanel"></div>';
-        renderDetailPanel();
-      }
-      function renderDetailPanel() {
-        var ev = detailEv;
-        var panel = document.getElementById("detailPanel");
-        if (!ev || !panel) return;
-        detailEl.querySelectorAll(".dtab").forEach(function (b) {
-          b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === detailTab));
-        });
-        var html = "";
-        if (detailTab === "what") {
-          html =
+          '<div class="stat-grid">' +
+            statCell("Deaths", tdDisp(ev.td)) +
+            statCell("Hindu deaths", hdDisp(ev.hd)) +
+            statCell("Money / loss", elDisp(ev.el)) +
+            statCell("Figure reliability", RELNAME[ev.r]) +
+          "</div>" +
+          '<p class="relgloss"><b>How solid is the deaths figure?</b> ' + esc(RELGLOSS[ev.r]) + "</p>" +
+          '<section class="card-sec"><h4>What happened</h4>' +
             '<p class="actor"><b>Who</b>' + esc(ev.a) + "</p>" +
             '<p class="what">' + esc(ev.e) + "</p>" +
             (ev.la === null ? '<div class="unpinned-note">This entry covers a whole war, a whole region or a total, so it has no single point on the map; it appears in the timeline list and the table.</div>' : "") +
-            prevNextHtml(ev);
-        } else if (detailTab === "figures") {
-          html =
-            '<div class="figures">' +
-            '<div class="fig"><span class="k">Deaths</span><span>' + esc(tdDisp(ev.td)) + badge(ev.r) + "</span></div>" +
-            '<div class="fig"><span class="k">Hindu deaths</span><span>' + esc(hdDisp(ev.hd)) + "</span></div>" +
-            '<div class="fig"><span class="k">Money / loss</span><span>' + esc(elDisp(ev.el)) + "</span></div>" +
-            "</div>" +
-            '<p class="relgloss"><b>How solid is the deaths figure?</b> ' + esc(RELGLOSS[ev.r]) + "</p>";
-        } else if (detailTab === "context") {
-          var pb = popBench(ev.y);
-          var before = ev._chrono;
-          var after = EVENTS.length - ev._chrono - 1;
-          html =
+          "</section>" +
+          '<section class="card-sec"><h4>Context</h4>' +
             '<p class="ctxline"><b>The era.</b> ' + esc(CATCTX[ev.c]) + "</p>" +
             '<p class="ctxline"><b>Where it sits.</b> Event ' + (ev._chrono + 1) + " of " + EVENTS.length + " in this dataset — " +
             (before === 0 ? "the earliest recorded here" : before + (before === 1 ? " event comes" : " events come") + " before it") +
@@ -2247,18 +2456,10 @@
             (pb
               ? '<p class="ctxline"><b>India at the time.</b> Roughly ' + esc(pb.pop) + " people lived in India around " + fmtYear(pb.y) + " (" + esc(pb.src) + ") — a scale figure only, so a toll can be weighed against the population it fell on.</p>"
               : '<p class="ctxline"><b>India at the time.</b> No population estimate is used for this early period — figures for the centuries before 1 CE are too uncertain to put a number on.</p>') +
-            prevNextHtml(ev);
-        } else if (detailTab === "sources") {
-          if (ev.src && ev.src.length) {
-            html = '<ul class="srclist">' + ev.src.map(function (u) {
-              return '<li><span class="host">' + esc(hostOf(u)) + '</span><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\//, "")) + "</a></li>";
-            }).join("") + "</ul>" +
-            '<p class="relgloss">The figures in this record come from these documents. The full bibliography for the dataset is in “Principal sources” at the bottom of the page.</p>';
-          } else {
-            html = '<p class="relgloss">Sources: standard chronology; no toll appears in the sources checked for this dataset (see the principal sources at the bottom of the page).</p>';
-          }
-        }
-        panel.innerHTML = html;
+          "</section>" +
+          '<section class="card-sec"><h4>Sources</h4>' + sourcesHtml + "</section>" +
+          prevNextHtml(ev);
+        if (dw) dw.scrollTop = 0;
       }
       function prevNextHtml(ev) {
         var prev = CHRONO[ev._chrono - 1], next = CHRONO[ev._chrono + 1];
@@ -2269,8 +2470,6 @@
           "</div>";
       }
       detailEl.addEventListener("click", function (e) {
-        var tab = e.target.closest ? e.target.closest(".dtab") : null;
-        if (tab) { if (playing) stopPlay(); detailTab = tab.getAttribute("data-tab"); renderDetailPanel(); return; }
         var nav = e.target.closest ? e.target.closest("[data-nav]") : null;
         if (nav) {
           var ev = EVENTS[Number(nav.getAttribute("data-nav"))];
@@ -2361,10 +2560,31 @@
         updateNowChip();
       }
       function selectEvent(ev, fromMap) {
+        hideMapTip();
         /* Clean start (see userInteracted): a selection that arrives
            before the reader's first gesture — e.g. one fired by the
            map library as it mounts — must not open a card on load. */
         if (ev && !userInteracted) return;
+        if (ev) {
+          /* Opening a record leaves exactly one panel open — the
+             card. Every way in lands here (a marker tap on either
+             map, a list or table row, a jump button, the strip's
+             caption line, the card's own Before / Next), so the
+             left flyout sheets close first, whichever is open, and
+             the glossary goes too, so nothing competes with the
+             card. The card then has the left side to itself the way
+             the river map shows a record: docked left on desktop,
+             a sheet above the play strip on phones, with the map,
+             the strip and the toolbar clear beside it.
+             A deselection (ev = null, a tap on empty map) is not an
+             opening and leaves the sheets alone. */
+          setSheet(null);
+          if (typeof glossaryPanel !== "undefined" && glossaryPanel && !glossaryPanel.hidden) {
+            glossaryPanel.hidden = true;
+            var gb = document.getElementById("glossaryBtn");
+            if (gb) gb.setAttribute("aria-pressed", "false");
+          }
+        }
         selected = ev;
         currentEv = ev;
         updateNowChip();
@@ -2488,6 +2708,7 @@
          Show all deliberately does NOT follow — it fits the whole map
          instead (see the allBtn handler). */
       function applyState(follow) {
+        hideMapTip(); /* the visible set may have changed under a hovering pointer */
         yearReadout.textContent = fmtYear(curYear);
         eraReadout.textContent = eraName(curYear);
         /* keep the bottom strip's slider and year in step */
