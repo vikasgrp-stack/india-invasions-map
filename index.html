@@ -449,7 +449,10 @@
       .glossary dd { margin: 2px 0 0; color: var(--ink-soft); }
 
       /* ---------- fallback (schematic) map ---------- */
-      .fb-head { padding: 14px 16px 0; }
+      /* the 64px top padding clears the floating map-action buttons
+         (they sit at top:12px and are 40px tall) so the fallback
+         heading is never hidden behind them */
+      .fb-head { padding: 64px 16px 0; }
       .fb-head h3 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; }
       .fb-head p { margin: 0; color: var(--ink-soft); font-size: .88rem; max-width: 68ch; }
       .fb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px 4px; }
@@ -1908,30 +1911,31 @@
           if (!mapHandle) showFallback();
         } else { showFallback(); }
       } catch (err) { showFallback(); }
-      /* Watchdog — detect REAL tile failure, and engage the fallback
-         only once the tiles have genuinely had their chance. The map
-         library creates its canvas and marker shells at construction
-         time, before a single tile has loaded, so DOM checks prove
-         nothing; this watchdog watches the network instead. It latches
-         every request the page makes to the map CDN (style, glyphs,
-         tiles) through PerformanceObserver, and only actual downloaded
-         bytes count as proof the basemap is flowing — the CDN sends
-         Timing-Allow-Origin: *, so real traffic reports real sizes,
-         while a failed request leaves an entry with no bytes behind it.
-         Why the patience: the previous version engaged the schematic
-         after ONE failed probe past 1.2 s, or after just 2.5 s with no
-         bytes. On a real phone — cold connection, a large map bundle to
-         parse, then the style, glyphs and first vector tiles to fetch —
-         that flipped the page to the schematic while the tiles were
-         still on their way, and it never looked back. Now the fallback
-         engages only on sustained failure: three probe failures in a
-         row past 6 s, or a hard cap of 12 s with no bytes at all (20 s
-         while the CDN still answers probes and map traffic is flowing —
-         a slow service, not a dead one). And if the watchdog did engage
-         the schematic on a slow start but tile bytes arrive within
-         30 s, it hands the view back to the tile map. It never
-         overrides a style the reader picked with the toggle pill. */
-      var mapTraffic = { any: false, tiles: false, bytes: false };
+      /* Watchdog — engage the schematic fallback only when the tile
+         service genuinely never answers, and never once it has. The
+         map library creates its canvas and marker shells at
+         construction time, before a single tile has loaded, so DOM
+         checks prove nothing; this watchdog watches the network
+         instead. It latches every request the page makes to the map
+         CDN (style, glyphs, tiles) through PerformanceObserver, plus
+         a periodic probe of the tile host itself.
+         What counts as alive is whether the service ANSWERS — an HTTP
+         response starting (responseStart) or a probe resolving — and
+         deliberately NOT how many bytes downloaded. The previous
+         version required downloaded bytes as proof of life, but
+         iOS Safari reports transferSize and encodedBodySize as 0 for
+         these cross-origin tile requests even while the tiles render
+         perfectly, so on an iPhone the watchdog saw "zero bytes" for
+         20 s, flipped a healthy map to the schematic mid-playback,
+         and could never flip back — the same broken byte test gated
+         the way back too. Now: the first sign the service answers
+         stands the watchdog down for good. The fallback engages only
+         on sustained silence — three probe failures in a row past
+         6 s, or 20 s with no answer of any kind — and if it did
+         engage on a rough start but the service answers within 30 s,
+         it hands the view back to the tile map. It never overrides
+         a style the reader picked with the toggle pill. */
+      var mapTraffic = { any: false, tiles: false, answered: false };
       function latchMapTraffic(entries) {
         if (!entries) return;
         for (var i = 0; i < entries.length; i++) {
@@ -1939,7 +1943,11 @@
           if (!/fbcdn\.net|facebook\.com\/map_tile/i.test(name)) continue;
           mapTraffic.any = true;
           if (/\.pbf|map_tile|tiles?\//i.test(name)) mapTraffic.tiles = true;
-          if (entries[i].encodedBodySize > 0 || entries[i].transferSize > 0) mapTraffic.bytes = true;
+          /* "Answered" = the CDN sent an HTTP response for this
+             request: responseStart is set the moment response headers
+             arrive, and a nonzero body size says the same. Byte counts
+             on their own are NOT trusted — see the note above. */
+          if (entries[i].responseStart > 0 || entries[i].encodedBodySize > 0 || entries[i].transferSize > 0) mapTraffic.answered = true;
         }
       }
       if (window.PerformanceObserver) {
@@ -1966,54 +1974,54 @@
           function () { return false; }
         );
       }
-      var watchdogEngaged = false; /* the watchdog itself chose the schematic — it may hand back if the tiles arrive */
+      var watchdogEngaged = false; /* the watchdog itself chose the schematic — it may hand back if the service answers */
+      var probeAnswered = false;   /* a probe got an answer from the tile host — the service is alive */
       (function mapWatchdog() {
         if (!mapHandle) return;
         var started = Date.now();
         var probeFails = 0;         /* consecutive network-level probe failures */
-        var probeEverFailed = false;
         var lastProbeAt = 0, probing = false;
         var wd = setInterval(function () {
           if (userToggledMap) { clearInterval(wd); return; }
           try { latchMapTraffic(performance.getEntriesByType("resource")); } catch (e) {}
           var elapsed = Date.now() - started;
-          if (mapTraffic.bytes) {
-            /* Basemap data is really downloading — healthy. If the
-               watchdog had already fallen back on a slow start, give
-               the reader the real map now; either way, stand down. */
+          if (mapTraffic.answered || probeAnswered) {
+            /* The tile service is answering — the map stays, full
+               stop. If the watchdog had already fallen back on a
+               rough start, hand the reader the real map back; either
+               way the watchdog now stands down for good and can
+               never flip the map mid-playback. */
             if (watchdogEngaged && elapsed < 30000) { watchdogEngaged = false; showPrimary(); }
             clearInterval(wd);
             return;
           }
           if (elapsed > 45000) { clearInterval(wd); return; } /* stop watching; leave whichever map is up */
-          /* Probe the CDN host: first look at 2.5 s, then every 2.5 s.
-             A resolved probe proves little (a proxy block page also
-             resolves), so a success only resets the failure count —
-             it never stands the watchdog down; only bytes do. */
+          /* Probe the tile host: first look at 2.5 s, then every
+             2.5 s. Any answer at all — even an error status — means
+             the service is alive; only a network-level failure
+             (blocked, refused, DNS) counts against it. */
           if (!probing && elapsed - lastProbeAt >= 2500) {
             probing = true;
             lastProbeAt = elapsed;
             probeMapHost().then(function (ok) {
               probing = false;
-              if (ok) { probeFails = 0; return; }
+              if (ok) { probeAnswered = true; probeFails = 0; return; }
               probeFails++;
-              probeEverFailed = true;
-              /* Three network-level failures in a row, past the first
-                 six seconds, with not one byte of basemap: that is a
-                 blocked tile service, not a slow one. */
-              if (!mapTraffic.bytes && !fallbackActive && !userToggledMap &&
+              /* Three network-level failures in a row, past the
+                 first six seconds, and the service has never once
+                 answered: that is a blocked tile service, not a
+                 slow one. */
+              if (!mapTraffic.answered && !probeAnswered && !fallbackActive && !userToggledMap &&
                   probeFails >= 3 && Date.now() - started > 6000) {
                 watchdogEngaged = true;
                 showFallback();
               }
             });
           }
-          /* Hard cap: 12 s with zero basemap bytes is long enough on
-             any real connection — unless the CDN is still answering
-             probes and map traffic is still flowing, in which case it
-             is a slow service, not a dead one, and gets 20 s. */
-          var cap = (probeEverFailed || !mapTraffic.any) ? 12000 : 20000;
-          if (elapsed > cap && !fallbackActive && !userToggledMap) {
+          /* Hard cap: 20 s in which the tile service never answered
+             anything — not a probe, not one map request — is long
+             enough on any real connection. */
+          if (elapsed > 20000 && !fallbackActive && !userToggledMap) {
             watchdogEngaged = true;
             showFallback();
           }
