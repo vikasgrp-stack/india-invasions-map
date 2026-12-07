@@ -265,6 +265,27 @@
         background: var(--card); color: var(--ink);
         padding: 8px 11px; min-height: 2.6rem;
       }
+      /* jump straight to a year, or to a notable event */
+      .jumprow { margin-top: 14px; }
+      .yearjump { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .yearjump label {
+        font-size: .74rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+      }
+      .yearjump input {
+        flex: 1 1 150px; font: inherit; font-size: .92rem;
+        border: 1px solid var(--line); border-radius: 9px;
+        background: var(--card); color: var(--ink);
+        padding: 8px 11px; min-height: 2.6rem;
+      }
+      .jumpgo { min-height: 2.6rem; }
+      .jumpchips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+      .jumpchip {
+        border: 1px solid var(--accent); background: var(--surface-2); color: var(--accent-ink);
+        border-radius: 999px; padding: 6px 12px;
+        font: inherit; font-size: .83rem; font-weight: 700;
+        cursor: pointer; min-height: 2.25rem;
+      }
       .legend { font-size: .82rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 6px 18px; }
       .legend .sz { display: inline-flex; align-items: center; gap: 5px; }
       .legend .sz i { display: inline-block; border-radius: 50%; background: var(--muted); }
@@ -324,6 +345,7 @@
       #detailCard h3 { font-size: 1.28rem; font-weight: 700; margin: 0 0 8px; line-height: 1.15; }
       #detailCard .when { color: var(--accent-ink); font-weight: 700; font-size: .86rem; letter-spacing: .02em; }
       #detailCard .where { color: var(--ink-soft); font-size: .92rem; margin-bottom: 8px; }
+      #detailCard .dsub { font-size: 1rem; font-weight: 600; color: var(--ink); margin: -3px 0 3px; line-height: 1.25; }
       #detailCard .actor { font-size: .92rem; margin: 0 0 8px; }
       #detailCard .actor b { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .07em; display: block; }
       #detailCard .what { margin: 0 0 12px; }
@@ -393,7 +415,25 @@
         border-radius: 8px; padding: 0 12px; font: inherit; font-size: .85rem; font-weight: 600;
         cursor: pointer; min-height: 2.25rem;
       }
-      .fb-stage { padding: 6px 12px 4px; }
+      .fb-stage { padding: 6px 12px 4px; position: relative; }
+      /* cluster contents label — names what is inside a numbered bubble */
+      .fb-tip {
+        position: absolute; z-index: 6; width: 236px; max-width: calc(100% - 20px);
+        background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(20,40,60,.28); padding: 9px 10px 7px;
+      }
+      .fb-tip[hidden] { display: none; }
+      .fb-tip h5 {
+        margin: 0 0 3px; font-size: .74rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+      }
+      .fb-tip-row {
+        display: block; width: 100%; text-align: left; background: none; border: 0;
+        border-top: 1px solid var(--line); padding: 5px 2px;
+        font: inherit; font-size: .83rem; color: var(--ink); cursor: pointer; min-height: 2rem;
+      }
+      .fb-tip-row b { color: var(--accent-ink); font-weight: 700; margin-right: 5px; }
+      .fb-tip-more { font-size: .76rem; color: var(--muted); padding: 5px 2px 2px; border-top: 1px solid var(--line); }
       #fbSvg {
         display: block; width: 100%; height: auto; max-height: 620px;
         background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
@@ -540,7 +580,7 @@
           <div id="mapFallback">
             <div class="fb-head">
               <h3>Schematic map — drawn from the event data</h3>
-              <p>The tile map could not load here, so this map is drawn entirely from the dataset itself: the coastline is a simplified outline and every marker is plotted from its recorded coordinates, with the same icons as the tile map — chevrons for an invasion, crossed swords for a battle, a flame for a sack or raid, a drop for a massacre, a shield for a war, a burst for a terror attack.</p>
+              <p>The tile map could not load here, so this map is drawn entirely from the dataset itself: the coastline is a simplified outline and every marker is plotted from its recorded coordinates, with the same icons as the tile map — chevrons for an invasion, crossed swords for a battle, a flame for a sack or raid, a drop for a massacre, a shield for a war, a burst for a terror attack — or, where the record names a foreign group behind an attack, that attacker's flag instead of the burst.</p>
             </div>
             <div class="fb-toolbar">
               <button type="button" id="fbZoomIn">Zoom in +</button>
@@ -549,8 +589,9 @@
             </div>
             <div class="fb-stage">
               <svg id="fbSvg" viewBox="0 0 800 700" role="application" aria-label="Schematic map of invasion, battle and attack locations across India and the north-west, drawn from the event coordinates"></svg>
+              <div id="fbTip" class="fb-tip" hidden></div>
             </div>
-            <p class="fb-note">Outline is schematic, not a survey boundary. Positions use the same approximate city-level coordinates as the tile map; places sharing one city point are fanned out slightly so each stays tappable. Zoomed out, markers that would overlap are grouped into numbered bubbles instead — zoom in and they separate into individual events.</p>
+            <p class="fb-note">Outline is schematic, not a survey boundary. Positions use the same approximate city-level coordinates as the tile map; places sharing one city point are fanned out slightly so each stays tappable. Zoomed out, markers that would overlap are grouped into numbered bubbles instead — tap or hover a bubble to see the events inside it (tap a name to open its record), tap the bubble again to zoom in, and zooming in separates the bubble into individual events.</p>
           </div>
         </div>
 
@@ -612,8 +653,16 @@
               <label for="evSearch">Find an event</label>
               <input id="evSearch" type="search" placeholder="Place, attacker or keyword — e.g. Delhi, Somnath, Mongol" autocomplete="off" />
             </div>
+            <div class="jumprow">
+              <form class="yearjump" id="yearJumpForm">
+                <label for="yearJumpInput">Go to year</label>
+                <input id="yearJumpInput" type="text" placeholder="e.g. 2008, or 535 BCE" autocomplete="off" />
+                <button class="ghostbtn jumpgo" type="submit">Go</button>
+              </form>
+              <div class="jumpchips" id="jumpChips" role="group" aria-label="Jump to a notable event"></div>
+            </div>
           </div>
-          <p class="sheet-help">Using the map: the view follows the year slider and play button to the newest event, and tapping any marker opens its full record. Drag to pan · scroll or pinch to zoom · tap a marker for its record · tap a numbered bubble to zoom in. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble to zoom in and split it.</p>
+          <p class="sheet-help">Using the map: the view follows the year slider and play button to the newest event, and tapping any marker opens its full record. Drag to pan · scroll or pinch to zoom · tap a marker for its record. Zoomed out, nearby markers gather into numbered bubbles so nothing piles up; tap a bubble once to see which events are inside it, and tap it again to zoom in and split it. To reach a famous event fast, use “Go to year” or the notable-event buttons above — 26/11 Mumbai 2008 is one tap away.</p>
           <div id="listCard">
             <h3 id="listTitle">Events so far</h3>
             <p class="sub" id="listSub"></p>
@@ -635,6 +684,7 @@
           <div class="lg-section">
             <h4 class="lg-name">Kind of event — the marker icon</h4>
             <div class="typelegend" id="typeLegend" aria-label="Marker icons by kind of event"></div>
+            <p class="lg-note" style="margin-top:8px">One exception: where a terror attack's record names a foreign group behind it, the marker carries that attacker's flag instead of the burst — Pakistan's flag for the Pakistan-based groups (LeT, JeM, Harkat-ul-Mujahideen and their offshoots such as the Resistance Front), Bangladesh's for the HuJI-linked attack. Attacks by Indian groups, and ones whose attribution is disputed, keep the burst.</p>
           </div>
           <div class="lg-section">
             <h4 class="lg-name">Marker size — the recorded death toll</h4>
@@ -815,6 +865,54 @@
             : '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>';
         }).join("");
         return '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" aria-hidden="true" focusable="false">' + inner + "</svg>";
+      }
+      /* Attackers' flags, drawn on the same 24 x 24 grid as the glyphs.
+         A terror attack whose record names a foreign group behind it
+         carries that group's flag as its marker symbol instead of the
+         burst: Pakistan's for the Pakistan-based groups — Lashkar-e-
+         Taiba, Jaish-e-Mohammed, Harkat-ul-Mujahideen and their
+         offshoots (the Resistance Front, PAFF) and ISI-linked networks;
+         Bangladesh's for the HuJI-linked attack (HuJI is a Bangladesh-
+         based group). Attacks by Indian groups, disputed attributions
+         and the Kashmir aggregate keep the burst — no flag is available
+         for them in the record. Simplified designs: at marker size the
+         stripe, crescent and disc are what read. */
+      var FLAG_NAMES = { PK: "Pakistan", BD: "Bangladesh" };
+      var FLAG_OUTLINE = "M4.6 6h14.9A1.5 1.5 0 0 1 21 7.5v9A1.5 1.5 0 0 1 19.5 18H4.6A1.6 1.6 0 0 1 3 16.4V7.6A1.6 1.6 0 0 1 4.6 6z";
+      var FLAG_SHAPES = {
+        PK: [
+          { tag: "path", attrs: { d: FLAG_OUTLINE, fill: "#ffffff" } },
+          { tag: "path", attrs: { d: "M7.6 6h11.9A1.5 1.5 0 0 1 21 7.5v9A1.5 1.5 0 0 1 19.5 18H7.6z", fill: "#01411c" } },
+          { tag: "circle", attrs: { cx: 14.3, cy: 12, r: 2.75, fill: "#ffffff" } },
+          { tag: "circle", attrs: { cx: 15.25, cy: 11.45, r: 2.3, fill: "#01411c" } },
+          { tag: "path", attrs: { d: "M17.3 8.65L17.54 9.37L18.3 9.37L17.68 9.83L17.92 10.55L17.3 10.1L16.68 10.55L16.92 9.83L16.3 9.37L17.06 9.37Z", fill: "#ffffff" } }
+        ],
+        BD: [
+          { tag: "path", attrs: { d: FLAG_OUTLINE, fill: "#006a4e" } },
+          { tag: "circle", attrs: { cx: 11.4, cy: 12, r: 3.1, fill: "#f42a41" } }
+        ]
+      };
+      function flagSVG(code, px) {
+        var shapes = FLAG_SHAPES[code];
+        if (!shapes) return "";
+        var inner = shapes.map(function (s) {
+          var a = Object.keys(s.attrs).map(function (k) { return k + '="' + s.attrs[k] + '"'; }).join(" ");
+          return "<" + s.tag + " " + a + "/>";
+        }).join("");
+        return '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" aria-hidden="true" focusable="false">' + inner + "</svg>";
+      }
+      function attackerFlag(ev) {
+        if (ev._t !== "terror") return null;
+        if (/aggregate/i.test(ev.p)) return null;
+        var a = ev.a || "";
+        if (/HuJI/.test(a)) return "BD";
+        if (/\bLeT\b|\bJeM\b|Harkat-ul-Mujahideen|Resistance Front|\bPAFF\b|\bTRF\b|ISI-linked/.test(a)) return "PK";
+        return null;
+      }
+      /* The symbol a marker shows for an event: the attacker's flag
+         where one is available, otherwise the kind-of-event glyph. */
+      function symbolSVG(ev, px) {
+        return ev._fl ? flagSVG(ev._fl, px) : glyphSVG(ev._t, px);
       }
       /* Classify each event by its main character, from its own record
          text and era. Order matters: the specific kinds win first. */
@@ -1080,7 +1178,7 @@
         {y:2008,d:"26 July 2008",p:"Ahmedabad — 21 blasts",s:"Gujarat",la:23.02,lo:72.57,c:8,a:"Indian Mujahideen",e:"The Ahmedabad serial blasts, including at hospitals.",td:"56 killed, more than 200 injured",hd:"NS",el:"ND",r:"DC",n:56,src:["https://indianstandpoint.com/terrorist-attacks-in-india-2000-2025-list/"]},
         {y:2008,d:"13 September 2008",p:"Delhi markets — five blasts",s:"Delhi",la:28.61,lo:77.21,c:8,a:"Indian Mujahideen",e:"The Delhi bombings of September 2008.",td:"30–33 killed, 130 injured",hd:"NS",el:"ND",r:"DC",n:31,src:["https://www.indiacrime.com/terrorist-incidents-india-crime-list/"]},
         {y:2008,d:"30 October 2008",p:"Guwahati and across Assam — 18 blasts",s:"Assam",la:26.14,lo:91.74,c:8,a:"NDFB",e:"The Assam bombings. Not a cross-border attack — it is in the source terror lists and is included for completeness, flagged as such.",td:"81 killed, 470 injured",hd:"NS",el:"ND",r:"DC",n:81,src:["https://counteriedreport.com/wp-content/uploads/2023/09/23-30-Colonel-Naidu-Gade-article-COUNTER-IED-REPORT-Autumn-2023.pdf"]},
-        {y:2008,d:"26–29 November 2008",p:"Mumbai — Taj, Oberoi, CST, Nariman House",s:"Maharashtra",la:18.92,lo:72.83,c:8,a:"LeT (ten attackers, by sea from Pakistan)",e:"26/11: a three-day siege across Mumbai's landmarks — the Taj and Oberoi hotels, Chhatrapati Shivaji Terminus, Nariman House and more.",td:"166 killed, more than 300 injured (some counts 171–175 including the attackers)",hd:"NS",el:"The Taj and Oberoi hotels were badly damaged; no value documented",r:"DC",n:166,src:["https://www.thedailyjagran.com/india/12-years-of-2611-a-look-at-six-deadliest-terror-attacks-on-india-which-claimed-over-600-lives-10020333"]},
+        {y:2008,d:"26–29 November 2008",p:"Mumbai — Taj, Oberoi, CST, Nariman House",t:"26/11 Mumbai attacks",s:"Maharashtra",la:18.92,lo:72.83,c:8,a:"LeT (ten attackers, by sea from Pakistan)",e:"26/11: a three-day siege across Mumbai's landmarks — the Taj and Oberoi hotels, Chhatrapati Shivaji Terminus, Nariman House and more.",td:"166 killed, more than 300 injured (some counts 171–175 including the attackers)",hd:"NS",el:"The Taj and Oberoi hotels were badly damaged; no value documented",r:"DC",n:166,src:["https://www.thedailyjagran.com/india/12-years-of-2611-a-look-at-six-deadliest-terror-attacks-on-india-which-claimed-over-600-lives-10020333"]},
         {y:2010,d:"13 February 2010",p:"German Bakery, Pune",s:"Maharashtra",la:18.53,lo:73.87,c:8,a:"Indian Mujahideen and LeT",e:"The German Bakery blast.",td:"17–18 killed, 60 injured",hd:"NS",el:"ND",r:"DC",n:17,src:["https://indianstandpoint.com/terrorist-attacks-in-india-2000-2025-list/"]},
         {y:2011,d:"13 July 2011",p:"Mumbai — Opera House, Zaveri Bazaar, Dadar",s:"Maharashtra",la:18.96,lo:72.82,c:8,a:"Indian Mujahideen",e:"The Mumbai triple blasts.",td:"26 killed, 130 injured",hd:"NS",el:"ND",r:"DC",n:26,src:["https://indianstandpoint.com/terrorist-attacks-in-india-2000-2025-list/"]},
         {y:2013,d:"21 February 2013",p:"Dilsukhnagar, Hyderabad",s:"Telangana",la:17.36,lo:78.53,c:8,a:"Indian Mujahideen",e:"The Dilsukhnagar blasts.",td:"18 killed, 119 injured",hd:"NS",el:"ND",r:"DC",n:18,src:["https://counteriedreport.com/wp-content/uploads/2023/09/23-30-Colonel-Naidu-Gade-article-COUNTER-IED-REPORT-Autumn-2023.pdf"]},
@@ -1131,6 +1229,9 @@
         return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
       function fmtYear(y) { return y < 0 ? (-y) + " BCE" : y + " CE"; }
+      /* A record's display title: an explicit title where the record
+         carries one (26/11), otherwise its place string. */
+      function evTitle(ev) { return ev.t || ev.p; }
       function eraName(y) {
         if (y < -300) return "The Achaemenid age";
         if (y <= 600) return "Greeks, Sakas, Kushanas, Hunas";
@@ -1160,7 +1261,7 @@
       }
       function hostOf(u) { return u.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0]; }
 
-      EVENTS.forEach(function (ev, i) { ev._i = i; ev._t = classifyEvent(ev); });
+      EVENTS.forEach(function (ev, i) { ev._i = i; ev._t = classifyEvent(ev); ev._fl = attackerFlag(ev); });
       /* Chronological neighbours, for the detail card's Context tab. */
       var CHRONO = EVENTS.slice().sort(function (a, b) { return (a.y - b.y) || (a._i - b._i); });
       CHRONO.forEach(function (ev, i) { ev._chrono = i; });
@@ -1266,8 +1367,9 @@
         d.style.width = s + "px";
         d.style.height = s + "px";
         d.style.background = CATS[ev.c].color;
-        d.innerHTML = glyphSVG(ev._t, Math.round(s * 0.62));
-        d.title = TYPES[ev._t].name + " — " + ev.p + ", " + ev.d;
+        d.innerHTML = symbolSVG(ev, Math.round(s * 0.62));
+        d.title = TYPES[ev._t].name + " — " + evTitle(ev) + ", " + ev.d +
+          (ev._fl ? " (marker shows the attackers' flag: " + FLAG_NAMES[ev._fl] + ")" : "");
         return d;
       });
 
@@ -1374,7 +1476,7 @@
         t.setAttribute("text-anchor", "middle");
         t.setAttribute("class", "fb-focus-label");
         t.setAttribute("font-size", "13");
-        t.textContent = ev.p.split(",")[0] + " · " + ev.d;
+        t.textContent = evTitle(ev) + " · " + ev.d;
         fbLabelG.appendChild(t);
         fbFocusText = t;
       }
@@ -1391,12 +1493,53 @@
         });
         return grp;
       }
+      /* The fallback marker's symbol: the attacker's flag where the
+         record names one (same FLAG_SHAPES as the tile map), otherwise
+         the kind-of-event glyph. */
+      function fbSymbolNode(ev, cx, cy, scale) {
+        if (!ev._fl || !FLAG_SHAPES[ev._fl]) return fbGlyphNode(ev._t, cx, cy, scale);
+        var grp = fbSvgEl("g", { transform: "translate(" + (cx - 12 * scale).toFixed(1) + "," + (cy - 12 * scale).toFixed(1) + ") scale(" + scale.toFixed(3) + ")", "pointer-events": "none" });
+        FLAG_SHAPES[ev._fl].forEach(function (s) { grp.appendChild(fbSvgEl(s.tag, s.attrs)); });
+        return grp;
+      }
+      /* Cluster contents label: tapping (or hovering, with a mouse) a
+         numbered bubble names the events inside it, so a reader can
+         see that 26/11 sits inside the Mumbai bubble without zooming
+         in first. Tapping the bubble a second time zooms in, as
+         before; tapping a name in the label opens that record. */
+      var fbTipKey = null, fbTipSticky = false;
+      function fbHideTip() {
+        var tip = document.getElementById("fbTip");
+        if (tip) tip.hidden = true;
+        fbTipKey = null; fbTipSticky = false;
+      }
+      function fbShowTip(sortedMembers, cx, cy, key, sticky) {
+        var tip = document.getElementById("fbTip");
+        if (!tip) return;
+        fbTipKey = key; fbTipSticky = !!sticky;
+        var CAP = 8;
+        var html = "<h5>" + sortedMembers.length + " events here</h5>";
+        sortedMembers.slice(0, CAP).forEach(function (m) {
+          html += '<button type="button" class="fb-tip-row" data-i="' + m.ev._i + '"><b>' + esc(fmtYear(m.ev.y)) + "</b>" + esc(evTitle(m.ev)) + "</button>";
+        });
+        html += '<div class="fb-tip-more">' + (sortedMembers.length > CAP
+          ? "…and " + (sortedMembers.length - CAP) + " more — tap the bubble again to zoom in and separate them."
+          : "Tap a name for its record · tap the bubble again to zoom in.") + "</div>";
+        tip.innerHTML = html;
+        var fx = (cx - fbView.x) / fbView.w, fy = (cy - fbView.y) / fbView.h;
+        tip.style.left = (fx * 100).toFixed(1) + "%";
+        tip.style.top = (fy * 100).toFixed(1) + "%";
+        var tx = fx < 0.25 ? -10 : (fx > 0.75 ? -90 : -50);
+        tip.style.transform = "translate(" + tx + "%, " + (fy < 0.3 ? "18px" : "calc(-100% - 14px)") + ")";
+        tip.hidden = false;
+      }
       /* Draw the fallback markers for the current year + filters at the
          current zoom band: single icon markers, or numbered bubbles
          where singles would pile up. Rebuilt whenever the visible set
          or the zoom band changes — never during a pan. */
       function fbRenderDots() {
         if (!fbDotsG) return;
+        fbHideTip();
         while (fbDotsG.firstChild) fbDotsG.removeChild(fbDotsG.firstChild);
         FALLBACK_DOTS = [];
         FB_NODE_BY_PIN = {};
@@ -1419,14 +1562,15 @@
           if (members.length === 1) {
             var v = members[0], ev = v.ev;
             var r = Math.max(10, dotSize(ev) / 2);
-            var label = TYPES[ev._t].name + " — " + ev.p + ", " + ev.d;
+            var label = TYPES[ev._t].name + " — " + evTitle(ev) + ", " + ev.d +
+              (ev._fl ? " (marker shows the attackers' flag: " + FLAG_NAMES[ev._fl] + ")" : "");
             var g = fbSvgEl("g", { "class": "fb-marker rel-" + ev.r + (selected === ev ? " sel" : ""), "data-pin": v.i, role: "button", tabindex: "0", "aria-label": label });
             g.appendChild(fbSvgEl("circle", { cx: v.q[0].toFixed(1), cy: v.q[1].toFixed(1), r: Math.max(19, r + 8), "class": "fb-hit" }));
             g.appendChild(fbSvgEl("circle", { cx: v.q[0].toFixed(1), cy: v.q[1].toFixed(1), r: (r + 1.6).toFixed(1), "class": "fb-ring" }));
             var circ = fbSvgEl("circle", { cx: v.q[0].toFixed(1), cy: v.q[1].toFixed(1), r: r, fill: CATS[ev.c].color, "class": "fb-dot" });
             g.appendChild(circ);
             var tt = fbSvgEl("title", {}); tt.textContent = label; g.appendChild(tt);
-            g.appendChild(fbGlyphNode(ev._t, v.q[0], v.q[1], (r * 2 * 0.62) / 24));
+            g.appendChild(fbSymbolNode(ev, v.q[0], v.q[1], (r * 2 * 0.62) / 24));
             fbDotsG.appendChild(g);
             FALLBACK_DOTS[v.i] = g;
             FB_NODE_BY_PIN[v.i] = g;
@@ -1435,19 +1579,36 @@
             members.forEach(function (m) { cx += m.q[0]; cy += m.q[1]; });
             cx /= members.length; cy /= members.length;
             var hasSel = !!selected && members.some(function (m) { return m.ev === selected; });
-            var cg = fbSvgEl("g", { "class": "fb-cluster" + (hasSel ? " sel" : ""), role: "button", tabindex: "0", "aria-label": members.length + " events near here — activate to zoom in and separate them" });
+            var sorted = members.slice().sort(function (a, b) { return (a.ev.y - b.ev.y) || (a.i - b.i); });
+            var ckey = members.map(function (m) { return m.i; }).join(",");
+            var namesPreview = sorted.slice(0, 4).map(function (m) { return evTitle(m.ev) + " (" + m.ev.d + ")"; }).join("; ") +
+              (members.length > 4 ? "; and " + (members.length - 4) + " more" : "");
+            var cg = fbSvgEl("g", { "class": "fb-cluster" + (hasSel ? " sel" : ""), role: "button", tabindex: "0", "aria-label": members.length + " events near here: " + namesPreview + " — activate to list them; activate again to zoom in and separate them" });
             cg.appendChild(fbSvgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 21, "class": "fb-hit" }));
             cg.appendChild(fbSvgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 14.6, "class": "fb-ring" }));
             cg.appendChild(fbSvgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 13, "class": "fb-bubble" }));
             var ct = fbSvgEl("text", { x: cx.toFixed(1), y: cy.toFixed(1), "text-anchor": "middle", "dominant-baseline": "central", "font-size": members.length > 99 ? "10" : "12" });
             ct.textContent = members.length;
             cg.appendChild(ct);
-            (function (ccx, ccy) {
-              cg.addEventListener("click", function () { fbAnimateTo(Math.max(110, fbView.w * 0.42), ccx, ccy); });
+            var ctt = fbSvgEl("title", {}); ctt.textContent = members.length + " events: " + namesPreview; cg.appendChild(ctt);
+            (function (ccx, ccy, mem, key) {
+              var activate = function () {
+                /* First activation names the contents; a second one
+                   zooms in, as a bubble tap always did. */
+                if (fbTipKey === key && fbTipSticky) { fbHideTip(); fbAnimateTo(Math.max(110, fbView.w * 0.42), ccx, ccy); }
+                else fbShowTip(mem, ccx, ccy, key, true);
+              };
+              cg.addEventListener("click", activate);
               cg.addEventListener("keydown", function (e) {
-                if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); fbAnimateTo(Math.max(110, fbView.w * 0.42), ccx, ccy); }
+                if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); activate(); }
               });
-            })(cx, cy);
+              cg.addEventListener("pointerenter", function (e) {
+                if (e.pointerType === "mouse" && fbTipKey !== key) fbShowTip(mem, ccx, ccy, key, false);
+              });
+              cg.addEventListener("pointerleave", function (e) {
+                if (e.pointerType === "mouse" && !fbTipSticky) fbHideTip();
+              });
+            })(cx, cy, sorted, ckey);
             fbDotsG.appendChild(cg);
             members.forEach(function (m) { FB_NODE_BY_PIN[m.i] = cg; });
           }
@@ -1533,10 +1694,21 @@
            starts on a marker or bubble is a tap, not a drag: no drag
            starts and the pointer is NOT captured, so the click lands
            on the marker itself. */
+        /* Tapping a name in the cluster contents label opens that
+           event's record (and flies the schematic to it). */
+        var tipEl = document.getElementById("fbTip");
+        if (tipEl) tipEl.addEventListener("click", function (e) {
+          var row = e.target.closest ? e.target.closest(".fb-tip-row") : null;
+          if (!row) return;
+          var ev = EVENTS[Number(row.getAttribute("data-i"))];
+          fbHideTip();
+          selectEvent(ev, false);
+        });
         var drag = null;
         svg.addEventListener("pointerdown", function (e) {
           var t = e.target;
           if (t && t.closest && t.closest(".fb-marker, .fb-cluster")) { drag = null; return; }
+          fbHideTip();
           if (fbAnim) { cancelAnimationFrame(fbAnim); fbAnim = null; }
           drag = { x: e.clientX, y: e.clientY, vx: fbView.x, vy: fbView.y };
           try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1552,6 +1724,7 @@
         svg.addEventListener("pointercancel", function () { drag = null; });
         svg.addEventListener("wheel", function (e) {
           e.preventDefault();
+          fbHideTip();
           fbZoom(e.deltaY < 0 ? 0.85 : 1.18);
         }, { passive: false });
         document.getElementById("fbZoomIn").addEventListener("click", function () { fbZoom(0.7); });
@@ -1748,7 +1921,8 @@
           '<span class="catpill" style="background:' + cat.color + '">' + esc(cat.name) + "</span>" +
           '<span class="typepill">' + glyphSVG(ev._t, 13) + " " + esc(TYPES[ev._t].name) + "</span>" +
           '<div class="when">' + esc(ev.d) + "</div>" +
-          "<h3>" + esc(ev.p) + "</h3>" +
+          "<h3>" + esc(evTitle(ev)) + "</h3>" +
+          (ev.t ? '<div class="dsub">' + esc(ev.p) + "</div>" : "") +
           '<div class="where">' + esc(ev.s) + (ev.la === null ? "" : " · approx. " + ev.la.toFixed(2) + ", " + ev.lo.toFixed(2)) + "</div>" +
           '<div class="dtabs" role="tablist" aria-label="Event record sections">' +
           DETAIL_TABS.map(function (t) {
@@ -1886,7 +2060,7 @@
              slider — the other way to uncover an event. Tapping a
              result jumps the timeline forward to it. */
           vis = EVENTS.filter(function (ev) {
-            return passes(ev) && (ev.p + " " + ev.s + " " + ev.a + " " + ev.e + " " + ev.d + " " + fmtYear(ev.y)).toLowerCase().indexOf(q) !== -1;
+            return passes(ev) && (ev.p + " " + (ev.t || "") + " " + ev.s + " " + ev.a + " " + ev.e + " " + ev.d + " " + fmtYear(ev.y)).toLowerCase().indexOf(q) !== -1;
           });
           vis.sort(function (a, b) { return (b.y - a.y) || (b._i - a._i); });
           listTitle.textContent = "Events matching “" + evQuery.trim() + "”";
@@ -1901,12 +2075,12 @@
         vis.slice(0, LIST_CAP).forEach(function (ev) {
           var cat = CATS[ev.c];
           var dot = ev.la === null
-            ? '<span class="evicon none" title="No single location — ' + esc(TYPES[ev._t].name) + '">' + glyphSVG(ev._t, 13) + "</span>"
-            : '<span class="evicon" style="background:' + cat.color + '" title="' + esc(TYPES[ev._t].name) + '">' + glyphSVG(ev._t, 13) + "</span>";
+            ? '<span class="evicon none" title="No single location — ' + esc(TYPES[ev._t].name) + '">' + symbolSVG(ev, 13) + "</span>"
+            : '<span class="evicon" style="background:' + cat.color + '" title="' + esc(TYPES[ev._t].name) + '">' + symbolSVG(ev, 13) + "</span>";
           html += '<button type="button" class="evrow' + (selected === ev ? " sel" : "") + '" data-i="' + ev._i + '">' +
             dot +
             '<span class="yr">' + esc(fmtYear(ev.y)) + "</span>" +
-            '<span class="tt"><span class="pl">' + esc(ev.p) + '</span><span class="ds">' + esc(ev.e.length > 110 ? ev.e.slice(0, 110) + "…" : ev.e) + "</span></span>" +
+            '<span class="tt"><span class="pl">' + esc(evTitle(ev)) + '</span><span class="ds">' + esc(ev.e.length > 110 ? ev.e.slice(0, 110) + "…" : ev.e) + "</span></span>" +
             '<span class="tl">' + esc(tollShort(ev)) + "</span></button>";
         });
         listEl.innerHTML = html || (q
@@ -1945,7 +2119,7 @@
           var cat = CATS[ev.c];
           return '<tr data-i="' + ev._i + '">' +
             '<td class="ty" data-k="Year">' + esc(ev.d) + "</td>" +
-            '<td class="tpl-cell" data-k="Place"><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + cat.color + ';margin-right:6px"></span><span class="tpl">' + esc(ev.p) + '</span><span class="tst">' + esc(ev.s) + " · " + esc(TYPES[ev._t].name) + "</span></td>" +
+            '<td class="tpl-cell" data-k="Place"><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + cat.color + ';margin-right:6px"></span><span class="tpl">' + esc(evTitle(ev)) + '</span><span class="tst">' + (ev.t ? esc(ev.p) + " · " : "") + esc(ev.s) + " · " + esc(TYPES[ev._t].name) + "</span></td>" +
             '<td data-k="What happened">' + esc(ev.e) + "</td>" +
             '<td data-k="Deaths">' + esc(tdDisp(ev.td)) + "</td>" +
             '<td data-k="Hindu deaths">' + esc(hdDisp(ev.hd)) + "</td>" +
@@ -1971,10 +2145,12 @@
       var yearReadout = document.getElementById("yearReadout");
       var eraReadout = document.getElementById("eraReadout");
       var playBtn = document.getElementById("playBtn");
-      /* follow = the timeline moved (slider, play, Show all): the maps
+      /* follow = the timeline moved (slider, play, year jump): the maps
          and the detail card travel to the newest event that has
          happened by the current year, so the reader's eye is taken to
-         where the action is instead of having to hunt for the new dot. */
+         where the action is instead of having to hunt for the new dot.
+         Show all deliberately does NOT follow — it fits the whole map
+         instead (see the allBtn handler). */
       function applyState(follow) {
         yearReadout.textContent = fmtYear(curYear);
         eraReadout.textContent = eraName(curYear);
@@ -1999,12 +2175,86 @@
         curYear = parseInt(this.value, 10);
         applyState(true);
       });
+      /* Fit whichever map is showing to the whole dataset: reset the
+         schematic view, or fit the tile map to every pinned event.
+         Shared by the Fit button and Show all. */
+      function fitWholeMap() {
+        if (fallbackActive) { document.getElementById("fbReset").click(); return; }
+        try {
+          var m = mapHandle && mapHandle.getMap ? mapHandle.getMap() : null;
+          if (m && m.fitBounds && PINNED.length) {
+            var w = 180, e2 = -180, s = 90, n = -90;
+            PINNED.forEach(function (ev) {
+              if (ev._mlo < w) w = ev._mlo;
+              if (ev._mlo > e2) e2 = ev._mlo;
+              if (ev._mla < s) s = ev._mla;
+              if (ev._mla > n) n = ev._mla;
+            });
+            m.fitBounds([[w, s], [e2, n]], { padding: 28, duration: 600 });
+          }
+        } catch (err) {}
+      }
+      /* Show all: reveal every event AND fit the whole map, so the
+         reader sees the full picture — it used to follow to the single
+         newest event (Pahalgam) and fly there, hiding everything else. */
       document.getElementById("allBtn").addEventListener("click", function () {
         stopPlay();
         curYear = 2025;
         slider.value = "2025";
-        applyState(true);
+        applyState(false);
+        fitWholeMap();
       });
+      /* Jump straight to a year, or to a notable event — the fast way
+         to reach a famous record (26/11 above all) without dragging
+         the slider across 2,500 years or playing through them. */
+      function jumpToYear(y) {
+        y = Math.max(-535, Math.min(2025, y));
+        stopPlay();
+        curYear = y;
+        slider.value = String(y);
+        applyState(true);
+      }
+      function jumpToEvent(ev) {
+        if (!ev) return;
+        stopPlay();
+        if (ev.y > curYear) { curYear = ev.y; slider.value = String(ev.y); applyState(false); }
+        selectEvent(ev, false);
+        setSheet(null); /* close the sheet so the record card shows */
+      }
+      var yearJumpForm = document.getElementById("yearJumpForm");
+      if (yearJumpForm) yearJumpForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var raw = document.getElementById("yearJumpInput").value.trim();
+        var m = raw.match(/-?\d+/);
+        if (!m) return;
+        var y = parseInt(m[0], 10);
+        if (/bce|\bbc\b/i.test(raw) && y > 0) y = -y;
+        jumpToYear(y);
+      });
+      var NOTABLE = [
+        { label: "Somnath 1025", y: 1025, p: "Somnath" },
+        { label: "Panipat 1761", y: 1761, p: "Panipat" },
+        { label: "Jallianwala Bagh 1919", y: 1919, p: "Jallianwala" },
+        { label: "Partition — Punjab 1947", y: 1947, p: "Punjab —" },
+        { label: "Kargil 1999", y: 1999, p: "The Kargil War — total" },
+        { label: "26/11 Mumbai 2008", y: 2008, p: "Mumbai — Taj" },
+        { label: "Pulwama 2019", y: 2019, p: "Pulwama" },
+        { label: "Pahalgam 2025", y: 2025, p: "Baisaran, Pahalgam" }
+      ];
+      var jumpChipsEl = document.getElementById("jumpChips");
+      if (jumpChipsEl) {
+        NOTABLE.forEach(function (n) {
+          var ev = null;
+          EVENTS.forEach(function (e2) { if (!ev && e2.y === n.y && e2.p.indexOf(n.p) !== -1) ev = e2; });
+          if (!ev) return;
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "jumpchip";
+          b.textContent = n.label;
+          b.addEventListener("click", function () { jumpToEvent(ev); });
+          jumpChipsEl.appendChild(b);
+        });
+      }
       var YEAR_STEPS = [];
       (function () {
         var seen = {};
@@ -2188,24 +2438,8 @@
       /* Detail panel close */
       document.getElementById("detailClose").addEventListener("click", function () { selectEvent(null, true); });
 
-      /* Fit button: reset the schematic view, or fit the tile map to
-         every pinned event. */
-      document.getElementById("fitBtn").addEventListener("click", function () {
-        if (fallbackActive) { document.getElementById("fbReset").click(); return; }
-        try {
-          var m = mapHandle && mapHandle.getMap ? mapHandle.getMap() : null;
-          if (m && m.fitBounds && PINNED.length) {
-            var w = 180, e2 = -180, s = 90, n = -90;
-            PINNED.forEach(function (ev) {
-              if (ev._mlo < w) w = ev._mlo;
-              if (ev._mlo > e2) e2 = ev._mlo;
-              if (ev._mla < s) s = ev._mla;
-              if (ev._mla > n) n = ev._mla;
-            });
-            m.fitBounds([[w, s], [e2, n]], { padding: 28, duration: 600 });
-          }
-        } catch (err) {}
-      });
+      /* Fit button: fit the whole map (shared with Show all). */
+      document.getElementById("fitBtn").addEventListener("click", fitWholeMap);
 
       /* Escape closes the menu, sheets, glossary and record, like the river map */
       document.addEventListener("keydown", function (e) {
